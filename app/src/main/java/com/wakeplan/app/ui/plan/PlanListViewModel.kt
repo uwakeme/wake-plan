@@ -39,6 +39,7 @@ class PlanListViewModel @Inject constructor(
     private val taskCompletionRepository: TaskCompletionRepository,
     minuteTicker: com.wakeplan.app.domain.time.MinuteTicker,
     private val clock: java.time.Clock,
+    private val scheduleRefresher: com.wakeplan.app.notification.ScheduleRefresher,
 ) : ViewModel() {
 
     /**
@@ -82,6 +83,7 @@ class PlanListViewModel @Inject constructor(
         viewModelScope.launch {
             val plan = planRepository.getById(planId) ?: return@launch
             planRepository.update(plan.copy(archived = archived))
+            scheduleRefresher.refresh(java.time.LocalDate.now(clock))
         }
     }
 }

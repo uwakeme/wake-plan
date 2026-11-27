@@ -42,6 +42,7 @@ class PlanDetailViewModel @Inject constructor(
     private val conflictDetector: ConflictDetector,
     minuteTicker: com.wakeplan.app.domain.time.MinuteTicker,
     private val clock: java.time.Clock,
+    private val scheduleRefresher: com.wakeplan.app.notification.ScheduleRefresher,
 ) : ViewModel() {
 
     val planId: String = checkNotNull(savedStateHandle.get<String>(ARG_PLAN_ID)) {
@@ -50,6 +51,10 @@ class PlanDetailViewModel @Inject constructor(
 
     val plan: StateFlow<Plan?> = planRepository.observeById(planId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val planLoadState: StateFlow<PlanLoadState> = planRepository.observeById(planId)
+        .map { if (it == null) PlanLoadState.MISSING else PlanLoadState.LOADED }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanLoadState.LOADING)
 
     val tasks: StateFlow<List<Task>> = taskRepository.observeByPlan(planId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -67,10 +72,15 @@ class PlanDetailViewModel @Inject constructor(
             combine(
                 taskRepository.observeByPlan(planId),
                 completionRepository.observeByDateRangeInclusive(today.minusDays(1), today),
-            ) { planTasks, rangeCompletions ->
+                planRepository.observeAll(),
+            ) { planTasks, rangeCompletions, plans ->
+                val effectivePlanIds = plans
+                    .filter { it.isEffectiveOn(today) }
+                    .mapTo(mutableSetOf()) { it.id }
                 val todayStart = today.atStartOfDay()
                 val todayCompletions = rangeCompletions.filter {
-                    it.scheduledDate == today || it.plannedEnd.isAfter(todayStart)
+                    it.planId in effectivePlanIds &&
+                        (it.scheduledDate == today || it.plannedEnd.isAfter(todayStart))
                 }
                 if (planTasks.isEmpty()) return@combine emptyMap<String, TaskConflict>()
                 val planTaskIds = planTasks.map { it.id }.toSet()
@@ -120,6 +130,7 @@ class PlanDetailViewModel @Inject constructor(
     fun deletePlan(onDone: () -> Unit) {
         viewModelScope.launch {
             planRepository.delete(planId)
+            scheduleRefresher.refresh(java.time.LocalDate.now(clock))
             onDone()
         }
     }
@@ -132,6 +143,7 @@ class PlanDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val current = plan.value ?: planRepository.getById(planId) ?: return@launch
             planRepository.update(current.copy(archived = archived))
+            scheduleRefresher.refresh(java.time.LocalDate.now(clock))
             if (archived) onDone()
         }
     }
@@ -143,4 +155,6 @@ class PlanDetailViewModel @Inject constructor(
     companion object {
         const val ARG_PLAN_ID = "planId"
     }
+
+    enum class PlanLoadState { LOADING, LOADED, MISSING }
 }

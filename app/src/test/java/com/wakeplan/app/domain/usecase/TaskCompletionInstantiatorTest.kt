@@ -85,6 +85,34 @@ class TaskCompletionInstantiatorTest {
     }
 
     @Nested
+    @DisplayName("计划生效过滤")
+    inner class PlanEligibility {
+        @Test
+        fun `计划开始日之前不展开`() {
+            val task = taskOf(id = "t1", startMinutes = 9 * 60, endMinutes = 10 * 60)
+            val futurePlan = plan.copy(startDate = monday.plusDays(1))
+
+            assertTrue(instantiator(futurePlan, listOf(task), monday, idGen).isEmpty())
+        }
+
+        @Test
+        fun `归档或停用计划不展开`() {
+            val task = taskOf(id = "t1", startMinutes = 9 * 60, endMinutes = 10 * 60)
+
+            assertTrue(instantiator(plan.copy(archived = true), listOf(task), monday, idGen).isEmpty())
+            assertTrue(instantiator(plan.copy(isActive = false), listOf(task), monday, idGen).isEmpty())
+        }
+
+        @Test
+        fun `计划开始日当天正常展开`() {
+            val task = taskOf(id = "t1", startMinutes = 9 * 60, endMinutes = 10 * 60)
+            val startingPlan = plan.copy(startDate = monday)
+
+            assertEquals(1, instantiator(startingPlan, listOf(task), monday, idGen).size)
+        }
+    }
+
+    @Nested
     @DisplayName("PENDING 字段")
     inner class PendingDefaults {
         @Test

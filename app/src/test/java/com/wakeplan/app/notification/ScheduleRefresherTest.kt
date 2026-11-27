@@ -83,11 +83,16 @@ class ScheduleRefresherTest {
         every { startingAlarmScheduler.scheduleAll(capture(schedulePlanSlot)) } just Runs
     }
 
-    private fun plan(id: String, isActive: Boolean = true, archived: Boolean = false) = Plan(
+    private fun plan(
+        id: String,
+        isActive: Boolean = true,
+        archived: Boolean = false,
+        startDate: LocalDate = date,
+    ) = Plan(
         id = id,
         title = "计划-$id",
         colorHex = "#C48520",
-        startDate = date,
+        startDate = startDate,
         isActive = isActive,
         archived = archived,
         createdAt = Instant.parse("2026-09-01T00:00:00Z"),
@@ -176,6 +181,31 @@ class ScheduleRefresherTest {
         coVerify(exactly = 1) {
             startingAlarmScheduler.scheduleAll(match { it.startingTriggers.isEmpty() })
         }
+    }
+
+    @Test
+    fun `未来开始的 plan 不铺 completion`() = runTest {
+        val p = plan("plan-future", startDate = date.plusDays(1))
+        val t = task("task-future", "plan-future")
+        stubData(plans = listOf(p), tasks = listOf(t), completions = emptyList())
+
+        refresher().refresh(date)
+
+        coVerify(exactly = 0) { taskCompletionRepository.insertIfAbsent(any()) }
+        assertTrue(schedulePlanSlot.captured.startingTriggers.isEmpty())
+    }
+
+    @Test
+    fun `已存在的归档 plan completion 不进入调度`() = runTest {
+        val p = plan("plan-arch", archived = true)
+        val t = task("task-arch", "plan-arch")
+        val existing = completion("comp-arch", "task-arch", "plan-arch")
+        stubData(plans = listOf(p), tasks = listOf(t), completions = listOf(existing))
+
+        refresher().refresh(date)
+
+        coVerify(exactly = 0) { taskCompletionRepository.insertIfAbsent(any()) }
+        assertTrue(schedulePlanSlot.captured.startingTriggers.isEmpty())
     }
 
     @Test

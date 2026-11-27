@@ -42,6 +42,7 @@ class PlanListViewModelTest {
     private val planRepo: PlanRepository = mockk(relaxed = true)
     private val taskRepo: TaskRepository = mockk(relaxed = true)
     private val taskCompletionRepo: TaskCompletionRepository = mockk(relaxed = true)
+    private val scheduleRefresher: com.wakeplan.app.notification.ScheduleRefresher = mockk(relaxed = true)
 
     private val plansFlow = MutableStateFlow(listOf(activePlan(), archivedPlan()))
 
@@ -86,6 +87,7 @@ class PlanListViewModelTest {
     private fun viewModel() = PlanListViewModel(
         planRepo, taskRepo, taskCompletionRepo, minuteTicker,
         java.time.Clock.fixed(java.time.Instant.parse("2026-09-11T04:00:00Z"), java.time.ZoneOffset.UTC),
+        scheduleRefresher,
     )
 
     @Test
@@ -116,6 +118,7 @@ class PlanListViewModelTest {
         coVerify(exactly = 1) {
             planRepo.update(match { it.id == "plan-active" && it.archived })
         }
+        coVerify(exactly = 1) { scheduleRefresher.refresh(LocalDate.of(2026, 9, 11)) }
     }
 
     @Test

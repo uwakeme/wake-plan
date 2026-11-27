@@ -7,6 +7,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.wakeplan.app.data.prefs.UserPreferences
 import com.wakeplan.app.domain.model.TaskStatus
+import com.wakeplan.app.domain.repository.PlanRepository
 import com.wakeplan.app.domain.repository.TaskCompletionRepository
 import com.wakeplan.app.domain.repository.TaskRepository
 import dagger.assisted.Assisted
@@ -32,6 +33,7 @@ class OverdueCheckWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
     private val completionRepository: TaskCompletionRepository,
+    private val planRepository: PlanRepository,
     private val taskRepository: TaskRepository,
     private val preferences: UserPreferences,
     private val clock: Clock,
@@ -48,8 +50,10 @@ class OverdueCheckWorker @AssistedInject constructor(
         // 含昨天的跨午夜尾巴：plannedEnd 落在今天 00:00 之后才算"拖到今天"
         val completions = completionRepository
             .observeByDateRangeInclusive(today.minusDays(1), today).first()
+        val plansById = planRepository.observeAll().first().associateBy { it.id }
         val overdue = completions.filter {
-            (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS) &&
+            plansById[it.planId]?.isEffectiveOn(it.scheduledDate) == true &&
+                (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS) &&
                 it.plannedEnd.isAfter(todayStart) &&
                 it.plannedEnd.isBefore(now)
         }

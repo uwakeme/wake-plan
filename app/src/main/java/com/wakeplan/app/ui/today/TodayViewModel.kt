@@ -187,18 +187,20 @@ class TodayViewModel @Inject constructor(
         now: LocalDateTime,
         date: LocalDate,
     ): TodayUiState {
-        // 归档计划不进 Today 聚合（v0.4）
-        val activePlans = plans.filter { it.isActive && !it.archived }
+        val activePlans = plans.filter { it.isEffectiveOn(date) }
         val plansById = activePlans.associateBy { it.id }
+        val effectiveCompletions = completions.filter { completion ->
+            plansById[completion.planId]?.isEffectiveOn(completion.scheduledDate) == true
+        }
         val planItems = activePlans.map { plan ->
             val planTaskIds = allTasks.filter { it.planId == plan.id }.map { it.id }.toSet()
             TodayPlanItem(
                 plan = plan,
                 tasks = allTasks.filter { it.id in planTaskIds },
-                completions = completions.filter { it.planId == plan.id },
+                completions = effectiveCompletions.filter { it.planId == plan.id },
             )
         }
-        val adjusted = cascadeDelayCalculator(completions, allTasks, date, now)
+        val adjusted = cascadeDelayCalculator(effectiveCompletions, allTasks, date, now)
         val conflicts = conflictDetector(adjusted, date)
 
         // 扁平任务列表：按 plannedStart 升序，跨 plan 混合
@@ -297,18 +299,19 @@ class TodayViewModel @Inject constructor(
         val action = _undoQueue.value.firstOrNull() ?: return
         _undoQueue.value = _undoQueue.value.drop(1)
         viewModelScope.launch {
+            val today = LocalDate.now(clock)
             taskCompletionRepository.upsert(action.previous)
             if (action is UndoableAction.Complete) {
-                // 撤销完成：下游被推后的 PENDING 窗口重置回任务定义 + 重排闹钟
+                // 撤销完成：下游被推后的 PENDING 窗口重置回任务定义
                 taskRepository.resyncPlanCompletions(
                     action.previous.planId,
                     action.previous.scheduledDate,
                 )
-                scheduleRefresher.refresh(action.previous.scheduledDate)
-            } else {
-                // 撤销 Start / Skip：这两个动作都 cancelStartingAlarm 过，任务回到 PENDING 后
-                // 同样需要重排，否则本次会话内该任务不再提醒（对称性：取消有，恢复也要有）
-                scheduleRefresher.refresh(action.previous.scheduledDate)
+            }
+            // starting alarm 注册表是全局的，刷新历史日期会连带取消今天的闹钟；
+            // 历史任务也不补发通知，仅当天撤销需要重排。
+            if (action.previous.scheduledDate == today) {
+                scheduleRefresher.refresh(today)
             }
         }
     }

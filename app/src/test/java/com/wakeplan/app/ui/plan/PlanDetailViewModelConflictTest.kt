@@ -46,12 +46,18 @@ class PlanDetailViewModelConflictTest {
     private val today = LocalDate.of(2026, 9, 11)
 
     private val planRepo: PlanRepository = mockk(relaxed = true)
+    private val activePlan = com.wakeplan.app.domain.model.Plan(
+        id = "p1", title = "计划", colorHex = "#C48520", startDate = today.minusDays(1),
+        isActive = true, createdAt = java.time.Instant.EPOCH, updatedAt = java.time.Instant.EPOCH,
+    )
     private val taskRepo: TaskRepository = mockk(relaxed = true)
     private val completionRepo: TaskCompletionRepository = mockk(relaxed = true)
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        every { planRepo.observeById("p1") } returns flowOf(activePlan)
+        every { planRepo.observeAll() } returns flowOf(listOf(activePlan))
     }
 
     @AfterEach
@@ -85,6 +91,7 @@ class PlanDetailViewModelConflictTest {
         conflictDetector = ConflictDetector(),
         minuteTicker = minuteTicker,
         clock = java.time.Clock.fixed(java.time.Instant.parse("2026-09-11T04:00:00Z"), java.time.ZoneOffset.UTC),
+        scheduleRefresher = mockk(relaxed = true),
     )
 
     @Test
@@ -109,6 +116,41 @@ class PlanDetailViewModelConflictTest {
         assertEquals(setOf("a", "b"), map.keys)
         assertEquals(15, map["a"]?.overlapMinutes)
         assertEquals(15, map["b"]?.overlapMinutes)
+    }
+
+    @Test
+    fun `计划归档后冲突不再标注`() = runTest(testDispatcher) {
+        every { planRepo.observeById("p1") } returns flowOf(activePlan.copy(archived = true))
+        every { planRepo.observeAll() } returns flowOf(listOf(activePlan.copy(archived = true)))
+        every { taskRepo.observeByPlan("p1") } returns flowOf(
+            listOf(task("a", start = 9 * 60, end = 10 * 60))
+        )
+        every { completionRepo.observeByDateRangeInclusive(any(), any()) } returns flowOf(
+            listOf(
+                completion("ca", "a", "p1", "09:00", "10:00"),
+                completion("cx", "x", "p2", "09:30", "10:30"),
+            )
+        )
+
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testDispatcher.scheduler)) {
+            vm.todayConflicts.collect {}
+        }
+        advanceUntilIdle()
+
+        assertTrue(vm.todayConflicts.value.isEmpty())
+    }
+
+    @Test
+    fun `计划已删除时加载状态为缺失`() = runTest(testDispatcher) {
+        every { planRepo.observeById("p1") } returns flowOf(null)
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testDispatcher.scheduler)) {
+            vm.planLoadState.collect {}
+        }
+        advanceUntilIdle()
+
+        assertEquals(PlanDetailViewModel.PlanLoadState.MISSING, vm.planLoadState.value)
     }
 
     @Test

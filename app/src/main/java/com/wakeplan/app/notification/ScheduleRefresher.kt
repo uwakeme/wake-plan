@@ -56,8 +56,7 @@ class ScheduleRefresher @Inject constructor(
             val existingTaskIds = taskCompletionRepository.observeByDate(date).first()
                 .map { it.taskId }.toSet()
 
-            // 归档计划不铺当天实例、不参与调度（v0.4）
-            plans.filter { it.isActive && !it.archived }.forEach { plan ->
+            plans.filter { it.isEffectiveOn(date) }.forEach { plan ->
                 taskCompletionInstantiator(
                     plan = plan,
                     tasks = tasks.filter { it.planId == plan.id },
@@ -68,13 +67,17 @@ class ScheduleRefresher @Inject constructor(
             }
         }
 
+        val plans = planRepository.observeAll().first()
+        val tasks = taskRepository.observeAll().first()
+        val effectivePlanIds = plans.filter { it.isEffectiveOn(date) }.map { it.id }.toSet()
         val todaysCompletions = taskCompletionRepository.observeByDate(date).first()
+            .filter { it.planId in effectivePlanIds }
         val now = LocalDateTime.now(clock)
         val leadMinutes = userPreferences.taskStartingLeadMinutes.first()
         val startingEnabled = userPreferences.taskStartingEnabled.first()
         val plan = scheduleManager(
             completions = todaysCompletions,
-            tasks = taskRepository.observeAll().first(),
+            tasks = tasks,
             now = now,
             leadMinutes = leadMinutes,
             startingEnabled = startingEnabled,

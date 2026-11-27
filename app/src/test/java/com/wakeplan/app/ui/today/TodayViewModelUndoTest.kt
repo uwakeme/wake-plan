@@ -100,13 +100,13 @@ class TodayViewModelUndoTest {
         clock = fixedClock,
     )
 
-    private fun pendingCompletion() = TaskCompletion(
+    private fun pendingCompletion(date: LocalDate = LocalDate.of(2026, 8, 8)) = TaskCompletion(
         id = "comp-1",
         taskId = "task-1",
         planId = "plan-1",
-        scheduledDate = LocalDate.of(2026, 8, 8),
-        plannedStart = LocalDateTime.of(2026, 8, 8, 9, 0),
-        plannedEnd = LocalDateTime.of(2026, 8, 8, 9, 30),
+        scheduledDate = date,
+        plannedStart = date.atTime(9, 0),
+        plannedEnd = date.atTime(9, 30),
         status = TaskStatus.PENDING,
     )
 
@@ -218,6 +218,21 @@ class TodayViewModelUndoTest {
         advanceUntilIdle()
 
         coVerify { scheduleRefresher.refresh(snapshot.scheduledDate) }
+    }
+
+    @Test
+    fun `撤销历史 Start 不刷新闹钟`() = runTest(testDispatcher) {
+        val snapshot = pendingCompletion(LocalDate.of(2026, 8, 7))
+        coEvery { taskCompletionRepo.getById("comp-1") } returns snapshot
+        val vm = viewModel()
+
+        vm.onStartTask("comp-1")
+        advanceUntilIdle()
+        vm.undo()
+        advanceUntilIdle()
+
+        coVerify { taskCompletionRepo.upsert(snapshot) }
+        coVerify(exactly = 0) { scheduleRefresher.refresh(any()) }
     }
 
     @Test

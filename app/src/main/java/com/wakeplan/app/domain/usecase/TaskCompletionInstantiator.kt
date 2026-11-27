@@ -36,6 +36,7 @@ class TaskCompletionInstantiator @Inject constructor(
         date: LocalDate,
         idGenerator: () -> String = { UUID.randomUUID().toString() },
     ): List<TaskCompletion> {
+        if (!plan.isEffectiveOn(date)) return emptyList()
         return tasks
             .mapNotNull { task -> task to taskWindowCalculator(task, date) }
             .filter { (_, window) -> window != null }

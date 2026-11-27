@@ -124,8 +124,7 @@ class StatsUseCaseTest {
     }
 
     @Test
-    fun `归档计划的历史完成仍计入分子`() {
-        // 归档是停止未来排期，不是抹除历史——分子保留既有完成
+    fun `归档计划的历史完成也不进入分子`() {
         val plans = listOf(plan("plan-1"), plan("plan-archived", archived = true))
         val tasks = listOf(task(id = "task-archived", planId = "plan-archived"))
         val completions = listOf(
@@ -134,7 +133,24 @@ class StatsUseCaseTest {
 
         val r = useCase.compute(completions, plans, tasks, StatsUseCase.Range.LAST_7_DAYS, today)
 
-        assertEquals(1, r.totalCompleted)
+        assertEquals(0, r.totalCompleted)
+        assertEquals(0, r.totalExpected)
+        assertTrue(r.perPlan.isEmpty())
+    }
+
+    @Test
+    fun `未来计划的 completion 不进入统计`() {
+        val futurePlan = plan("plan-future").copy(startDate = today.plusDays(1))
+        val completions = listOf(
+            completion(id = "c-future", taskId = "task-1", planId = "plan-future"),
+        )
+
+        val r = useCase.compute(
+            completions, listOf(futurePlan), listOf(task(planId = "plan-future")),
+            StatsUseCase.Range.LAST_7_DAYS, today,
+        )
+
+        assertEquals(0, r.totalCompleted)
         assertEquals(0, r.totalExpected)
     }
 
@@ -256,15 +272,13 @@ class StatsUseCaseTest {
     }
 
     @Test
-    fun `perPlan — plan 已被删除的 completion 算到 (已删除计划) placeholder`() {
+    fun `perPlan — 已删除计划的 completion 不进入统计`() {
         val cs = listOf(
             completion(planId = "deleted-plan", status = TaskStatus.COMPLETED),
         )
         val r = useCase.compute(cs, emptyList(), emptyList(), StatsUseCase.Range.LAST_7_DAYS, today)
-        assertEquals(1, r.perPlan.size)
-        assertEquals("deleted-plan", r.perPlan[0].planId)
-        assertEquals("(已删除计划)", r.perPlan[0].planTitle)
-        assertEquals("#999999", r.perPlan[0].colorHex)
+        assertEquals(0, r.totalCompleted)
+        assertTrue(r.perPlan.isEmpty())
     }
 
     @Test

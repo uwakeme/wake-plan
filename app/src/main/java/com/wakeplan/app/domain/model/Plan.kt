@@ -14,9 +14,12 @@ data class Plan(
     val startDate: LocalDate,    // 计划起始日期
     val isActive: Boolean,
 
-    /** v0.4 归档：true = 已归档，不进 Today 聚合 / 不再铺 completion，但保留历史统计 */
+    /** v0.4 归档：true = 已归档，不进 Today 聚合 / 不再铺 completion / 不计入统计 */
     val archived: Boolean = false,
 
     val createdAt: Instant,
     val updatedAt: Instant,
-)
+) {
+    fun isEffectiveOn(date: LocalDate): Boolean =
+        isActive && !archived && !startDate.isAfter(date)
+}

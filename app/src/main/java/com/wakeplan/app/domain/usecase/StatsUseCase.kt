@@ -17,8 +17,8 @@ import kotlin.math.roundToInt
  * v0.4.1 关键修正——完成率分母：
  * 旧版用"已实例化 completion 数"当分母，某天没打开 App 就没有实例，
  * 完成率被稀释成 0%。现在分母 = 当天应生效任务数（按 task 定义 + repeatRule
- * 推导，且排除计划起始日之前 / 任务创建日之后的天）。已删除的任务/计划不在
- * 分母里（其历史完成仍在分子，近似口径，已注释标注）。
+ * 推导，且排除未开始、已停用、已归档计划以及任务创建日之前的天）。
+ * 分子与分母使用同一计划生效口径，避免完成率超过 100%。
  *
  * 准时定义（PRD 5.3 + 行业惯例）：完成时间跟 plannedEnd 相差 ≤ 2 分钟
  * 平均延期：completed 且 overrunMinutes > 0 的平均（perDay 与全局同口径）
@@ -118,8 +118,7 @@ class StatsUseCase @Inject constructor(
 
         /**
          * 完成率（0..1）— completed / expected（按任务定义推导的应生效数）。
-         * 分母为 0 返回 0。注意：已删除计划的历史完成仍在分子但不在分母，
-         * 极端情况下比率可能 > 1，UI 层 coerce 到 1。
+         * 分母为 0 返回 0。
          */
         val completionRate: Float
             get() = if (totalExpected == 0) 0f else totalCompleted.toFloat() / totalExpected
@@ -143,17 +142,20 @@ class StatsUseCase @Inject constructor(
         val end = window.endInclusive
         val windowDays = range.daysInWindow(today)
 
+        val plansById = plans.associateBy { it.id }
         val inRange = completions.filter { c ->
             val d = c.scheduledDate
-            !d.isBefore(start) && !d.isAfter(end)
+            !d.isBefore(start) && !d.isAfter(end) &&
+                plansById[c.planId]?.isEffectiveOn(d) == true
         }
         val inRangeByDate: Map<LocalDate, List<TaskCompletion>> = inRange.groupBy { it.scheduledDate }
-
-        val plansById = plans.associateBy { it.id }
+        val effectiveFocusSessions = focusSessions.filter { entry ->
+            !entry.date.isBefore(start) && !entry.date.isAfter(end) &&
+                plansById[entry.planId]?.isEffectiveOn(entry.date) == true
+        }
 
         // per-day buckets（补齐没有数据的日期，count=0）
-        val focusByDate: Map<LocalDate, Int> = focusSessions
-            .filter { !it.date.isBefore(start) && !it.date.isAfter(end) }
+        val focusByDate: Map<LocalDate, Int> = effectiveFocusSessions
             .groupBy { it.date }
             .mapValues { (_, list) -> list.sumOf { it.minutes } }
 
@@ -163,8 +165,7 @@ class StatsUseCase @Inject constructor(
                 .copy(focusMinutes = focusByDate[date] ?: 0)
         }
 
-        val focusByPlan: Map<String, Int> = focusSessions
-            .filter { !it.date.isBefore(start) && !it.date.isAfter(end) }
+        val focusByPlan: Map<String, Int> = effectiveFocusSessions
             .groupBy { it.planId }
             .mapValues { (_, list) -> list.sumOf { it.minutes } }
 
@@ -230,22 +231,19 @@ class StatsUseCase @Inject constructor(
         tasks: List<Task>,
         date: LocalDate,
     ): DayBucket {
-        val completed = dayList.filter { it.status == TaskStatus.COMPLETED }
-        // 分母：当天应生效的任务数（计划已开始、任务已创建、且计划未归档）
-        // 归档计划不再铺实例、不再产生完成记录，留在分母里会无声拉低完成率
-        // （与 TodayViewModel 的 `!archived` 过滤保持同一口径）
-        // 已归档计划的历史完成仍计入分子——归档停止的是未来排期，不是抹除历史
+        val effectiveDayList = dayList.filter { plansById[it.planId]?.isEffectiveOn(date) == true }
+        val completed = effectiveDayList.filter { it.status == TaskStatus.COMPLETED }
         val expected = tasks.count { task ->
             val plan = plansById[task.planId]
-            plan != null && !plan.archived && !plan.startDate.isAfter(date) &&
+            plan != null && plan.isEffectiveOn(date) &&
                 (task.createdEpochDay == 0L || task.createdEpochDay <= date.toEpochDay()) &&
                 taskWindowCalculator(task, date) != null
         }
         return DayBucket(
             date = date,
             completedCount = completed.size,
-            skippedCount = dayList.count { it.status == TaskStatus.SKIPPED },
-            pendingCount = dayList.count { it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS },
+            skippedCount = effectiveDayList.count { it.status == TaskStatus.SKIPPED },
+            pendingCount = effectiveDayList.count { it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS },
             expectedCount = expected,
             avgOverrunMinutes = avgOverrunOf(completed),
         )

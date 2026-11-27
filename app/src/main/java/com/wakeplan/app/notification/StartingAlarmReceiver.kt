@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
+import com.wakeplan.app.domain.repository.PlanRepository
 import com.wakeplan.app.domain.repository.TaskCompletionRepository
 import com.wakeplan.app.domain.repository.TaskRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -25,6 +26,7 @@ import javax.inject.Inject
 class StartingAlarmReceiver : BroadcastReceiver() {
 
     @Inject lateinit var completionRepository: TaskCompletionRepository
+    @Inject lateinit var planRepository: PlanRepository
     @Inject lateinit var taskRepository: TaskRepository
     @Inject lateinit var preferences: com.wakeplan.app.data.prefs.UserPreferences
 
@@ -36,6 +38,9 @@ class StartingAlarmReceiver : BroadcastReceiver() {
             try {
                 val completion = completionRepository.getById(completionId) ?: return@launch
                 if (completion.status != com.wakeplan.app.domain.model.TaskStatus.PENDING) return@launch
+                if (!preferences.taskStartingEnabled.first()) return@launch
+                val plan = planRepository.getById(completion.planId) ?: return@launch
+                if (!plan.isEffectiveOn(completion.scheduledDate)) return@launch
                 // Android 13+ 未授权时静默跳过（lint MissingPermission）
                 if (!NotificationPermissionChecker.hasPostNotificationsPermission(context)) return@launch
                 val task = taskRepository.getById(completion.taskId) ?: return@launch
