@@ -3,7 +3,7 @@ package com.wakeplan.app.ui.common
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +34,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -116,11 +119,16 @@ private fun RowScope.BottomTabCell(
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .clickable(
+            .selectable(
+                selected = selected,
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Tab,
                 onClick = onClick,
-            ),
+            )
+            .semantics(mergeDescendants = true) {
+                contentDescription = tab.contentDescription ?: tab.label
+            },
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -139,7 +147,7 @@ private fun RowScope.BottomTabCell(
             ) {
                 Icon(
                     imageVector = tab.icon,
-                    contentDescription = tab.contentDescription,
+                    contentDescription = null,
                     tint = iconColor,
                     modifier = Modifier
                         .size(22.dp)

@@ -1372,8 +1372,7 @@ private fun EmptyTodayState(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
-            .padding(top = 44.dp),
+            .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

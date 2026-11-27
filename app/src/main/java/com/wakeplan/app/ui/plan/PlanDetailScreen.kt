@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -83,6 +84,7 @@ fun PlanDetailScreen(
     viewModel: PlanDetailViewModel = hiltViewModel(),
 ) {
     val plan by viewModel.plan.collectAsStateWithLifecycle()
+    val planLoadState by viewModel.planLoadState.collectAsStateWithLifecycle()
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val todayConflicts by viewModel.todayConflicts.collectAsStateWithLifecycle()
@@ -92,7 +94,24 @@ fun PlanDetailScreen(
     val currentPlan = plan
     if (currentPlan == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.common_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            when (planLoadState) {
+                PlanDetailViewModel.PlanLoadState.MISSING -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(24.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.common_not_found),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = onBack) { Text(stringResource(R.string.common_back)) }
+                }
+                else -> Text(
+                    stringResource(R.string.common_loading),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         return
     }
@@ -107,15 +126,11 @@ fun PlanDetailScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = 12.dp,
-                bottom = 100.dp,
+                bottom = 24.dp,
                 start = 20.dp,
                 end = 20.dp,
             ),
         ) {
-            item("status_bar_space") {
-                Spacer(Modifier.height(44.dp))
-            }
-
             item("nav_bar") {
                 DetailNavBar(
                     planTitle = currentPlan.title,

@@ -102,7 +102,7 @@ private fun PlansList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            top = 44.dp + 56.dp + 16.dp,
+            top = 56.dp + 16.dp,
             bottom = 100.dp,
             start = 20.dp,
             end = 20.dp,

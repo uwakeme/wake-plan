@@ -239,7 +239,6 @@ private fun TopBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 44.dp)
             .height(56.dp)
             .padding(horizontal = 20.dp),
     ) {

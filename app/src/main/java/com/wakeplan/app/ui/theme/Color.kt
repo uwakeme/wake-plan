@@ -14,36 +14,6 @@ val PlanStudy = Color(0xFF5B9BD5)
 val PlanWriting = Color(0xFF5DB88A)
 val PlanSideProject = Color(0xFFB07FE8)
 
-// ===== LIGHT =====
-val WpPrimaryLight = Color(0xFFC48520)
-val WpPrimaryHoverLight = Color(0xFFA86F14)
-val WpPrimaryLightSurface = Color(0xFFFCEED4) // 10% alpha blend to bg
-
-val WpBgLight = Color(0xFFF2F0EC)
-val WpBgElevatedLight = Color(0xFFF6F4EF)
-val WpBgOverlayLight = Color(0xFFEAE7E2)
-val WpBgCardLight = Color(0xFFFAF8F4)
-val WpBgInputLight = Color(0xFFEAE7E2)
-
-val WpTextPrimaryLight = Color(0xFF18160F)
-val WpTextSecondaryLight = Color(0xFF6E695E)
-val WpTextTertiaryLight = Color(0xFFA5A099)
-val WpTextInverseLight = Color(0xFFFAFAF8)
-
-val WpBorderLight = Color(0x1218100F) // 7% black on white-ish
-val WpBorderStrongLight = Color(0x2418100F)
-val WpBorderSubtleLight = Color(0x0818100F)
-
-val WpSuccessLight = Color(0xFF2E9B5E)
-val WpWarningLight = Color(0xFFD4901A)
-val WpErrorLight = Color(0xFFC84545)
-val WpInfoLight = Color(0xFF3B6FB5)
-
-val PlanFitnessLight = Color(0xFFD05A7D)
-val PlanStudyLight = Color(0xFF4480C0)
-val PlanWritingLight = Color(0xFF3A9E6C)
-val PlanSideProjectLight = Color(0xFF9660D3)
-
 // ===== DARK =====
 val WpPrimaryDark = Color(0xFFF0B44A)
 val WpPrimaryHoverDark = Color(0xFFD4962E)

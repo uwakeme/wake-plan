@@ -91,16 +91,12 @@ import com.wakeplan.app.notification.NotificationBuilder
 import com.wakeplan.app.notification.NotificationPermissionChecker
 import com.wakeplan.app.ui.common.WpRadius
 import com.wakeplan.app.ui.theme.PlanSideProjectDark
-import com.wakeplan.app.ui.theme.PlanSideProjectLight
 import com.wakeplan.app.ui.theme.WpBgOverlayDark
 import com.wakeplan.app.ui.theme.WpBorderStrongDark
 import com.wakeplan.app.ui.theme.WpErrorDark
-import com.wakeplan.app.ui.theme.WpErrorLight
 import com.wakeplan.app.ui.theme.WpInfoDark
-import com.wakeplan.app.ui.theme.WpInfoLight
 import com.wakeplan.app.ui.theme.WpPrimaryDark
 import com.wakeplan.app.ui.theme.WpSuccessDark
-import com.wakeplan.app.ui.theme.WpSuccessLight
 import com.wakeplan.app.ui.theme.WpTextPrimaryDark
 import com.wakeplan.app.ui.theme.WpTextSecondaryDark
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -121,25 +117,24 @@ private fun SettingIcon(
     tint: SettingIconTint,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
     val (bg, fg) = when (tint) {
         SettingIconTint.AMBER -> MaterialTheme.colorScheme.primary.let {
             it.copy(alpha = 0.12f) to it
         }
         SettingIconTint.BLUE -> {
-            val blue = if (isDark) WpInfoDark else WpInfoLight
+            val blue = WpInfoDark
             blue.copy(alpha = 0.12f) to blue
         }
         SettingIconTint.GREEN -> {
-            val green = if (isDark) WpSuccessDark else WpSuccessLight
+            val green = WpSuccessDark
             green.copy(alpha = 0.12f) to green
         }
         SettingIconTint.RED -> {
-            val red = if (isDark) WpErrorDark else WpErrorLight
+            val red = WpErrorDark
             red.copy(alpha = 0.12f) to red
         }
         SettingIconTint.PURPLE -> {
-            val purple = if (isDark) PlanSideProjectDark else PlanSideProjectLight
+            val purple = PlanSideProjectDark
             purple.copy(alpha = 0.12f) to purple
         }
     }
@@ -775,8 +770,8 @@ fun SettingsScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(
-                top = 44.dp,
-                bottom = 100.dp,
+                top = 16.dp,
+                bottom = 24.dp,
                 start = 20.dp,
                 end = 20.dp,
             ),

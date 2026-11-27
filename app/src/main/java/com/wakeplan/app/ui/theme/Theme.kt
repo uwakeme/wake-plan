@@ -2,9 +2,7 @@ package com.wakeplan.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 
 /**
  * Wake Plan — Material 3 Theme
@@ -17,39 +15,6 @@ import androidx.compose.ui.graphics.Color
  * }
  * ```
  */
-
-private val LightColors = lightColorScheme(
-    primary = WpPrimaryLight,
-    onPrimary = WpTextInverseLight,
-    primaryContainer = WpPrimaryLightSurface,
-    onPrimaryContainer = WpPrimaryLight,
-
-    secondary = WpTextSecondaryLight,
-    onSecondary = WpTextInverseLight,
-
-    tertiary = WpInfoLight,
-    onTertiary = WpTextInverseLight,
-
-    background = WpBgLight,
-    onBackground = WpTextPrimaryLight,
-
-    surface = WpBgCardLight,
-    onSurface = WpTextPrimaryLight,
-    surfaceVariant = WpBgOverlayLight,
-    onSurfaceVariant = WpTextSecondaryLight,
-
-    surfaceContainerLowest = WpBgCardLight,
-    surfaceContainerLow = WpBgElevatedLight,
-    surfaceContainer = WpBgOverlayLight,
-    surfaceContainerHigh = WpBgInputLight,
-    surfaceContainerHighest = WpBgInputLight,
-
-    outline = WpBorderStrongLight,
-    outlineVariant = WpBorderLight,
-
-    error = WpErrorLight,
-    onError = WpTextInverseLight,
-)
 
 private val DarkColors = darkColorScheme(
     primary = WpPrimaryDark,
@@ -86,14 +51,10 @@ private val DarkColors = darkColorScheme(
 
 @Composable
 fun WakePlanTheme(
-    darkTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    // 强制深色主题 — 始终使用DarkColors
-    val colorScheme = DarkColors
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = DarkColors,
         typography = WpTypography,
         shapes = WpShapes,
         content = content,
