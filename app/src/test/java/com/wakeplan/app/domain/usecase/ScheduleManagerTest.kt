@@ -101,12 +101,17 @@ class ScheduleManagerTest {
     }
 
     @Test
-    fun `triggerAt 已在过去仍 schedule（AlarmManager 立即触发）`() {
-        val c = completion("c-1", "t-1", date.atTime(15, 0), date.atTime(15, 30))  // 已过
+    fun `历史任务不补发 starting alarm`() {
+        val c = completion("c-1", "t-1", date.atTime(15, 0), date.atTime(15, 30))
         val plan = scheduleManager(listOf(c), listOf(task("t-1")), now, 5)
-        // triggerAt = 14:55，已过去 — 但仍 schedule（AlarmManager 立即 fire）
-        assertEquals(1, plan.startingTriggers.size)
-        assertEquals(date.atTime(14, 55), plan.startingTriggers.single().triggerAt)
+        assertTrue(plan.startingTriggers.isEmpty())
+    }
+
+    @Test
+    fun `任务尚未开始时即使 triggerAt 已过也立即调度`() {
+        val c = completion("c-1", "t-1", date.atTime(16, 3), date.atTime(16, 30))
+        val plan = scheduleManager(listOf(c), listOf(task("t-1")), now, 5)
+        assertEquals(date.atTime(15, 58), plan.startingTriggers.single().triggerAt)
     }
 
     @Test

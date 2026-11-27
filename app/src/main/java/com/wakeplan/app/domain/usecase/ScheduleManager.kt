@@ -31,7 +31,8 @@ data class StartingTrigger(
  * 规则：
  * - 只调度 status=PENDING 的 completion（IN_PROGRESS/COMPLETED/SKIPPED 不再调度）
  * - triggerAt = plannedStart - leadMinutes
- * - 如果 triggerAt < now（已过期或即将发生）— 仍 schedule，让 AlarmManager 立即触发
+ * - plannedStart 已经过去的历史任务不补发，避免撤销历史操作时立即弹出 starting 通知
+ * - triggerAt 已过但任务尚未开始时仍立即调度，保留提前量边界行为
  * - 如果 triggerAt > now + 24h — 跳过（明天再 schedule）
  *
  * v0.1 不支持跨日 schedule（明天 0:00 重新跑 ensureTodayCompletions + scheduleAll）
@@ -53,6 +54,7 @@ class ScheduleManager @Inject constructor() {
             .filter { it.status == TaskStatus.PENDING }
             .mapNotNull { c ->
                 val task = taskById[c.taskId] ?: return@mapNotNull null
+                if (c.plannedStart.isBefore(now)) return@mapNotNull null
                 // 段当前日期 plannedStart - lead
                 val triggerAt = c.plannedStart.minusMinutes(leadMinutes.toLong())
                 // 跨午夜：c.plannedStart 可能 > now + 24h（明天很晚的任务），跳过
