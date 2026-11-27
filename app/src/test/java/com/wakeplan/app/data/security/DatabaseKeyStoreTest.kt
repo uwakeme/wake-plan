@@ -4,18 +4,18 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -57,16 +57,10 @@ class DatabaseKeyStoreTest {
         keyStore = newKeyStore(testKey)
     }
 
-    /** v0.4.1 构造函数加了 Context（unwrap 失败恢复时删旧 DB 文件用）——JVM 下 mock */
-    private fun newKeyStore(key: SecretKey): DatabaseKeyStore {
-        val context = mockk<android.content.Context>()
-        every { context.getDatabasePath(any()) } returns File(tempDir, "wakeplan.db")
-        return DatabaseKeyStore(
-            context = context,
-            masterKeyProvider = MasterKeyProvider { key },
-            dataStore = dataStore,
-        )
-    }
+    private fun newKeyStore(key: SecretKey): DatabaseKeyStore = DatabaseKeyStore(
+        masterKeyProvider = MasterKeyProvider { key },
+        dataStore = dataStore,
+    )
 
     @AfterEach
     fun tearDown() {
@@ -134,19 +128,19 @@ class DatabaseKeyStoreTest {
     }
 
     @Test
-    fun `v0_4_1 unwrap 失败不再抛异常 — 重生成新 passphrase 并覆盖 DataStore`() = runTest {
+    fun `unwrap 失败保留数据库和原密文并抛出异常`() = runTest {
         val first = keyStore.getOrCreatePassphrase()
-        assertNotNull(first)
-
-        // 模拟：master key 被系统失效（如 Keystore 重置）——旧版直接抛进启动崩溃循环，
-        // v0.4.1 恢复路径：重生成 + 删旧 DB 文件（mock 的 tempDir 路径），可从备份导入
+        val databaseFile = File(tempDir, "wakeplan.db").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         val wrongKey = SecretKeySpec(ByteArray(32) { (it * 17).toByte() }, "AES")
         val keyStore2 = newKeyStore(wrongKey)
-        val second = keyStore2.getOrCreatePassphrase()
-        assertNotEquals(first.toList(), second.toList(), "恢复路径应生成全新 passphrase")
-        assertEquals(32, second.size)
-        val stored = dataStore.data.first()[KEY_WRAPPED_PASSPHRASE]
-        assertNotNull(stored, "恢复后 DataStore 必须存新 wrapped 值")
+
+        assertThrows<Exception> {
+            runBlocking { keyStore2.getOrCreatePassphrase() }
+        }
+
+        assertTrue(databaseFile.exists(), "密钥解包失败不能删除数据库")
+        val stored = requireNotNull(dataStore.data.first()[KEY_WRAPPED_PASSPHRASE])
+        assertArrayEquals(first, DatabaseKeyStore.unwrapWithKey(stored, testKey), "失败不能覆盖原密文")
     }
 
     // ---- getCachedOrThrow ----

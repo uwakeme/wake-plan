@@ -34,14 +34,12 @@ import javax.inject.Singleton
  * - cachedPassphrase 是 `@Volatile`
  * - mutex 保护 read-modify-write 临界区（不能用 synchronized — Kotlin 禁止 suspend 在其中）
  *
- * 错误恢复（v0.4.1 实装）：
- * - unwrap 失败（DataStore 损坏 / master key 被系统失效等）不再向上抛——旧版直接
- *   抛进启动崩溃循环。现在重新生成 passphrase 并删除旧 DB 文件（新 passphrase 打不开
- *   旧库，留着只会让 Room 抛错）。代价：本地数据丢失，可从备份导入恢复。
+ * 安全失败：
+ * - 已存在 wrapped passphrase 但解包失败时保留密文与数据库文件并抛出异常。
+ *   此时旧密钥无法解密，自动换密钥会永久丢失数据；应提示用户从备份恢复。
  */
 @Singleton
 class DatabaseKeyStore @Inject constructor(
-    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     private val masterKeyProvider: MasterKeyProvider,
     private val dataStore: DataStore<Preferences>,
 ) {
@@ -66,13 +64,7 @@ class DatabaseKeyStore @Inject constructor(
             val passphrase = if (stored == null) {
                 generateAndStore()
             } else {
-                try {
-                    unwrapWithKey(stored, masterKey)
-                } catch (e: Exception) {
-                    // master key 失效 / DataStore 损坏：重生成 + 删旧库，避免崩溃循环
-                    deleteDatabaseFiles()
-                    generateAndStore()
-                }
+                unwrapWithKey(stored, masterKey)
             }
             cachedPassphrase = passphrase
             passphrase
@@ -86,17 +78,9 @@ class DatabaseKeyStore @Inject constructor(
         return fresh
     }
 
-    /** 新 passphrase 打不开旧加密库，连同 wal/shm/journal 一起删，Room 重建空库 */
-    private fun deleteDatabaseFiles() {
-        val dbFile = context.getDatabasePath(com.wakeplan.app.data.db.WakePlanDatabase.DB_NAME)
-        listOf("", "-wal", "-shm", "-journal").forEach { suffix ->
-            val f = java.io.File(dbFile.parentFile, dbFile.name + suffix)
-            if (f.exists()) f.delete()
-        }
-    }
-
     /**
-     * 同步取 cached passphrase。Cache miss 时**自动**同步 bootstrap（runBlocking + IO 50ms）。
+     * 同步取 cached passphrase。Cache miss 时自动同步 bootstrap（runBlocking + IO）。
+     * 已有密文无法解包时异常原样向上抛出，不会删除数据库或覆盖密钥。
      *
      * 这个方法必须能在 Hilt 注入期间同步调用：Hilt 解析 `DatabaseKeyStore` → `WakePlanDatabase`
      * 链时，`provideDatabase` 会立刻执行，那时 App.onCreate 的 warm-up 还没跑。
