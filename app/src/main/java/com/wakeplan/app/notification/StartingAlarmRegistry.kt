@@ -21,20 +21,13 @@ class StartingAlarmRegistry @Inject constructor(
 
     fun snapshot(): Set<Int> = synchronized(lock) { snapshotLocked() }
 
-    fun add(requestCode: Int) = synchronized(lock) {
-        val updated = snapshotLocked() + requestCode
-        // 必须同步落盘，避免进程在闹钟注册前退出后丢失取消依据。
-        preferences.edit()
-            .putStringSet(KEY_REQUEST_CODES, updated.map(Int::toString).toSet())
-            .commit()
-        Unit
-    }
-
     /**
-     * 整批替换已登记的 requestCode——一次落盘，替代逐条 [add] 的 N 次同步写。
+     * 整批替换已登记的 requestCode——一次落盘。
      *
      * 调度整批重排时用它：[StartingAlarmScheduler.scheduleAll] 在主线程被调用，
-     * 逐条 add() 会把 N 条 trigger 变成 N 次磁盘写。
+     * 逐条登记会把 N 条 trigger 变成 N 次同步磁盘写。
+     *
+     * 必须同步落盘，避免进程在闹钟注册前退出后丢失取消依据。
      */
     fun replaceAll(requestCodes: Set<Int>) = synchronized(lock) {
         preferences.edit()

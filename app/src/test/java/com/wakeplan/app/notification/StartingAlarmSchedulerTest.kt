@@ -71,7 +71,6 @@ class StartingAlarmSchedulerTest {
                 ),
             )
         }
-        verify(exactly = 0) { registry.add(any()) }
     }
 
     @Test
