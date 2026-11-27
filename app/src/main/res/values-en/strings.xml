@@ -10,6 +10,7 @@
     <string name="common_delete">Delete</string>
     <string name="common_save">Save</string>
     <string name="common_loading">Loading…</string>
+    <string name="common_not_found">This item no longer exists or was deleted</string>
     <string name="common_minutes">%1$d min</string>
     <string name="common_pinned">Pin</string>
 
@@ -136,7 +137,10 @@ and manage fitness / study / side hustle separately</string>
     <string name="plan_card_status_idle">Idle</string>
     <string name="plan_card_progress_label">Progress</string>
     <string name="plan_card_progress_percent">%1$d%%</string>
-    <string name="plan_card_stats_tasks_minutes">%1$d tasks · %2$d min</string>
+    <plurals name="plan_card_stats_tasks_minutes">
+        <item quantity="one">%1$d task · %2$d min</item>
+        <item quantity="other">%1$d tasks · %2$d min</item>
+    </plurals>
 
     <string name="plan_create_title">New plan</string>
     <string name="plan_create_section_color">Color</string>
@@ -279,7 +283,10 @@ Forgotten passwords cannot be recovered — keep it safe.</string>
     <string name="widget_progress_label_zero">—</string>
     <string name="widget_progress_label_pct">%1$d%% through the day</string>
     <string name="widget_task_count_zero">0 tasks</string>
-    <string name="widget_task_count_n">%1$d tasks</string>
+    <plurals name="widget_task_count_n">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
     <string name="widget_next_task_empty">Tap to see today\'s plan</string>
     <string name="widget_next_task_at">Next: %1$s · %2$s</string>
     <string name="widget_no_plan">No plans yet</string>
@@ -509,7 +516,10 @@ Forgotten passwords cannot be recovered — keep it safe.</string>
     <string name="stats_metric_tasks_done">Tasks done</string>
     <string name="stats_metric_focus">Focus</string>
     <string name="stats_metric_streak">Streak</string>
-    <string name="stats_streak_days">%1$d days</string>
+    <plurals name="stats_streak_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 
     <!-- v0.4.1 notification channels (follow app language) -->
     <string name="channel_starting_name">Task starting reminders</string>

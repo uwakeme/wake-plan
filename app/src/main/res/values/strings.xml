@@ -10,6 +10,7 @@
     <string name="common_delete">删除</string>
     <string name="common_save">保存</string>
     <string name="common_loading">加载中…</string>
+    <string name="common_not_found">内容不存在或已删除</string>
     <string name="common_minutes">%1$d 分钟</string>
     <string name="common_pinned">钉</string>
 
@@ -117,7 +118,9 @@
     <string name="plan_card_status_idle">空闲</string>
     <string name="plan_card_progress_label">进度</string>
     <string name="plan_card_progress_percent">%1$d%%</string>
-    <string name="plan_card_stats_tasks_minutes">%1$d 任务 · %2$d 分钟</string>
+    <plurals name="plan_card_stats_tasks_minutes">
+        <item quantity="other">%1$d 任务 · %2$d 分钟</item>
+    </plurals>
 
     <string name="plan_detail_conflict">今日重叠 %1$d 分钟</string>
     <string name="plan_detail_title_fallback">计划详情</string>
@@ -283,7 +286,9 @@
     <string name="stats_metric_tasks_done">完成任务</string>
     <string name="stats_metric_focus">专注度</string>
     <string name="stats_metric_streak">连续天数</string>
-    <string name="stats_streak_days">%1$d 天</string>
+    <plurals name="stats_streak_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
     <string name="stats_per_plan_title">按计划完成数</string>
     <string name="stats_per_plan_empty">这段时间还没完成任务</string>
     <string name="stats_empty_title">暂无数据</string>
@@ -300,7 +305,9 @@
     <string name="widget_progress_label_zero">—</string>
     <string name="widget_progress_label_pct">已过 %1$d%%</string>
     <string name="widget_task_count_zero">0 任务</string>
-    <string name="widget_task_count_n">%1$d 任务</string>
+    <plurals name="widget_task_count_n">
+        <item quantity="other">%1$d 任务</item>
+    </plurals>
     <string name="widget_next_task_empty">点击查看今日计划</string>
     <string name="widget_next_task_at">下一个 %1$s · %2$s</string>
     <string name="widget_no_plan">还没有计划</string>

@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -73,7 +74,7 @@ fun StatsScreen() {
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState()),
     ) {
-        Spacer(Modifier.height(44.dp))
+        Spacer(Modifier.height(16.dp))
 
         Text(
             text = stringResource(R.string.stats_title),
@@ -118,7 +119,7 @@ fun StatsScreen() {
             PerPlanBarChart(result)
         }
 
-        Spacer(Modifier.height(100.dp))
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -234,7 +235,7 @@ private fun StatsGrid(result: StatsUseCase.StatsResult) {
             )
             StatCard(
                 icon = Icons.Outlined.LocalFireDepartment,
-                value = stringResource(R.string.stats_streak_days, streakDays),
+                value = pluralStringResource(R.plurals.stats_streak_days, streakDays, streakDays),
                 label = stringResource(R.string.stats_metric_streak),
                 color = PlanSideProjectDark,
                 modifier = Modifier.weight(1f),

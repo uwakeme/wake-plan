@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -137,8 +138,9 @@ fun PlanCard(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = stringResource(
-                                R.string.plan_card_stats_tasks_minutes,
+                            text = pluralStringResource(
+                                R.plurals.plan_card_stats_tasks_minutes,
+                                data.totalTaskCount,
                                 data.totalTaskCount,
                                 data.todayDurationMinutes,
                             ),

@@ -93,10 +93,11 @@ internal suspend fun buildTodayWidgetViews(context: Context): RemoteViews {
     val entry = EntryPointAccessors.fromApplication(context, TodayWidgetProvider.WidgetEntryPoint::class.java)
     val today = LocalDate.now()
     val todayStart = today.atStartOfDay()
+    val plans = entry.planRepository().observeAll().first().filter { it.isEffectiveOn(today) }
+    val effectivePlanIds = plans.map { it.id }.toSet()
     val completions = entry.taskCompletionRepository()
         .observeByDateRangeInclusive(today.minusDays(1), today).first()
-        .filter { it.scheduledDate == today || it.plannedEnd.isAfter(todayStart) }
-    val plans = entry.planRepository().observeAll().first().filter { it.isActive && !it.archived }
+        .filter { (it.scheduledDate == today || it.plannedEnd.isAfter(todayStart)) && it.planId in effectivePlanIds }
     val taskCount = completions.count { it.status != TaskStatus.SKIPPED }
     val now = LocalDateTime.now()
     val progressPct = ((now.hour * 60 + now.minute) * 100) / (24 * 60)
@@ -118,7 +119,7 @@ internal suspend fun buildTodayWidgetViews(context: Context): RemoteViews {
     views.setTextViewText(
         R.id.widget_task_count,
         if (taskCount == 0) context.getString(R.string.widget_task_count_zero)
-        else context.getString(R.string.widget_task_count_n, taskCount),
+        else context.resources.getQuantityString(R.plurals.widget_task_count_n, taskCount, taskCount),
     )
 
     // 下一任务：还没开始的 PENDING（plannedStart 在未来）；

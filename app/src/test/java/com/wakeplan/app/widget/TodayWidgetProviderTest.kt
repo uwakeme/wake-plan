@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
  * - EXTRA_NAV_TO_TODAY 常量（MainActivity 依赖它处理 deep link）
  * - widget layout 资源存在
  * - widget 内部引用的 view id 资源存在
- * - 9 个 strings.xml widget_* key 都存在
+ * - 8 个 strings.xml widget_* key 和 1 个复数资源都存在
  */
 class TodayWidgetProviderTest {
 
@@ -55,7 +55,6 @@ class TodayWidgetProviderTest {
             "widget_progress_label_zero",
             "widget_progress_label_pct",
             "widget_task_count_zero",
-            "widget_task_count_n",
             "widget_next_task_empty",
             "widget_next_task_at",
             "widget_no_plan",
@@ -65,5 +64,7 @@ class TodayWidgetProviderTest {
             val id = field.getInt(null)
             assertNotEquals(0, id, "string $name 不应解析为 0")
         }
+        val pluralId = R.plurals::class.java.getDeclaredField("widget_task_count_n").getInt(null)
+        assertNotEquals(0, pluralId, "widget_task_count_n 复数资源不应解析为 0")
     }
 }
