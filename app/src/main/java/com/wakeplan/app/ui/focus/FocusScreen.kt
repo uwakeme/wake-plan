@@ -66,12 +66,14 @@ fun FocusScreen(
     viewModel: FocusViewModel = hiltViewModel(),
 ) {
     val target by viewModel.target.collectAsStateWithLifecycle()
+    val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val focusState by viewModel.focusState.collectAsStateWithLifecycle()
     val config by viewModel.config.collectAsStateWithLifecycle()
     val startConflict by viewModel.startConflict.collectAsStateWithLifecycle()
 
     val state = focusState
-    val active = state != null && state.completionId == viewModel.completionId
+    val activeState = state?.takeIf { it.completionId == viewModel.completionId }
+    val active = activeState != null
 
     // 本屏曾处于计时中：整场结束（完成/放弃）后自动退出回 Today
     var wasActive by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -97,7 +99,6 @@ fun FocusScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 44.dp)
                 .height(56.dp)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -118,19 +119,33 @@ fun FocusScreen(
         }
 
         val t = target
-        if (t == null) {
+        if (!loaded) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     stringResource(R.string.common_loading),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            return@Column
-        }
-
-        if (active && state != null) {
+        } else if (t == null) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.common_not_found),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onExit) {
+                    Text(stringResource(R.string.common_back))
+                }
+            }
+        } else if (activeState != null) {
             ActiveFocusContent(
-                state = state,
+                state = activeState,
                 onComplete = viewModel::completeTask,
                 onSkip = viewModel::skipPhase,
                 onAbandon = viewModel::abandon,

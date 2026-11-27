@@ -1,6 +1,7 @@
 package com.wakeplan.app.focus
 
 import java.time.Instant
+import kotlinx.serialization.Serializable
 
 /**
  * 番茄钟阶段 — v0.6 绑任务的专注页
@@ -14,6 +15,7 @@ enum class FocusPhase {
 /**
  * 专注计时配置 — 设置页可调，FocusTimerController.start 时读入快照
  */
+@Serializable
 data class FocusConfig(
     val focusMinutes: Int = DEFAULT_FOCUS_MINUTES,
     val shortBreakMinutes: Int = DEFAULT_SHORT_BREAK_MINUTES,

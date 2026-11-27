@@ -20,6 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -61,19 +63,22 @@ class FocusTimerService : Service() {
                 startAsForeground(buildNotification(controller.state.value))
                 if (observeJob == null) {
                     observeJob = scope.launch {
-                        controller.state.collect { state ->
+                        controller.restore()
+                        while (isActive) {
+                            val state = controller.state.value
                             if (state == null) {
                                 stopSelf()
-                            } else {
-                                val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
-                                nm.notify(NOTIFICATION_ID, buildNotification(state))
+                                break
                             }
+                            val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+                            nm.notify(NOTIFICATION_ID, buildNotification(state))
+                            delay(1_000)
                         }
                     }
                 }
             }
         }
-        return START_NOT_STICKY
+        return START_REDELIVER_INTENT
     }
 
     override fun onDestroy() {

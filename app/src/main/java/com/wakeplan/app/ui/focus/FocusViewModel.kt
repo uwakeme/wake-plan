@@ -49,6 +49,9 @@ class FocusViewModel @Inject constructor(
     private val _target = MutableStateFlow<Target?>(null)
     val target: StateFlow<Target?> = _target.asStateFlow()
 
+    private val _loaded = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
     private val _config = MutableStateFlow(FocusConfig())
     val config: StateFlow<FocusConfig> = _config.asStateFlow()
 
@@ -60,6 +63,7 @@ class FocusViewModel @Inject constructor(
                 _target.value = Target(completion, task)
             }
             _config.value = readConfig()
+            _loaded.value = true
         }
     }
 

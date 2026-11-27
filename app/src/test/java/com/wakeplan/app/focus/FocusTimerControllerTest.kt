@@ -2,16 +2,21 @@ package com.wakeplan.app.focus
 
 import android.content.Context
 import android.content.Intent
+import com.wakeplan.app.data.prefs.FocusStateStore
 import com.wakeplan.app.domain.model.FocusOutcome
+import com.wakeplan.app.domain.model.Plan
 import com.wakeplan.app.domain.model.RepeatRule
 import com.wakeplan.app.domain.model.Task
 import com.wakeplan.app.domain.model.TaskCompletion
 import com.wakeplan.app.domain.model.TaskStatus
 import com.wakeplan.app.domain.repository.FocusSessionRepository
+import com.wakeplan.app.domain.repository.PlanRepository
 import com.wakeplan.app.domain.repository.TaskCompletionRepository
 import com.wakeplan.app.domain.usecase.CompleteTaskUseCase
 import com.wakeplan.app.notification.StartingAlarmScheduler
+import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
@@ -23,7 +28,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
@@ -59,6 +66,8 @@ class FocusTimerControllerTest {
     private val taskCompletionRepo: TaskCompletionRepository = mockk(relaxed = true)
     private val completeTaskUseCase: CompleteTaskUseCase = mockk(relaxed = true)
     private val startingAlarmScheduler: StartingAlarmScheduler = mockk(relaxed = true)
+    private val focusStateStore: FocusStateStore = mockk(relaxed = true)
+    private val planRepository: PlanRepository = mockk(relaxed = true)
 
     private lateinit var controller: FocusTimerController
 
@@ -75,9 +84,17 @@ class FocusTimerControllerTest {
             taskCompletionRepository = taskCompletionRepo,
             completeTaskUseCase = completeTaskUseCase,
             startingAlarmScheduler = startingAlarmScheduler,
+            focusStateStore = focusStateStore,
+            planRepository = planRepository,
             clock = mutableClock,
         )
         every { taskCompletionRepo.observeByDateRangeInclusive(any(), any()) } returns flowOf(emptyList())
+        coEvery { focusStateStore.read() } returns null
+        coEvery { planRepository.getById(any()) } returns plan()
+        coEvery { completeTaskUseCase(any()) } returns CompleteTaskUseCase.Result(
+            previous = completion(),
+            completed = completion(status = TaskStatus.COMPLETED),
+        )
     }
 
     @AfterEach
@@ -111,6 +128,208 @@ class FocusTimerControllerTest {
         repeatRule = RepeatRule.DAILY,
         orderInPlan = 0,
     )
+
+    private fun plan(archived: Boolean = false) = Plan(
+        id = "plan-1",
+        title = "计划",
+        colorHex = "#000000",
+        startDate = LocalDate.of(2026, 8, 1),
+        isActive = true,
+        archived = archived,
+        createdAt = Instant.parse("2026-08-01T00:00:00Z"),
+        updatedAt = Instant.parse("2026-08-01T00:00:00Z"),
+    )
+
+    @Test
+    fun `start 等待任务状态落库和闹钟取消后才开放专注状态`() = runTest {
+        val c = completion()
+        val upsertStarted = CompletableDeferred<Unit>()
+        val releaseUpsert = CompletableDeferred<Unit>()
+        coEvery { taskCompletionRepo.upsert(any()) } coAnswers {
+            upsertStarted.complete(Unit)
+            releaseUpsert.await()
+            firstArg<TaskCompletion>()
+            Unit
+        }
+
+        val starting = async { controller.start(c, task(), FocusConfig()) }
+        try {
+            upsertStarted.await()
+            assertNull(controller.state.value)
+            verify(exactly = 0) { context.startForegroundService(any()) }
+        } finally {
+            releaseUpsert.complete(Unit)
+        }
+
+        assertTrue(starting.await())
+        assertNotNull(controller.state.value)
+        verify { startingAlarmScheduler.cancelStartingAlarm(c.id) }
+        coVerify { focusStateStore.save(any()) }
+    }
+
+    @Test
+    fun `冷启动恢复有效专注快照`() = runTest {
+        val c = completion(status = TaskStatus.IN_PROGRESS)
+        val saved = FocusState(
+            completionId = c.id,
+            taskId = c.taskId,
+            planId = c.planId,
+            taskTitle = "任务",
+            phase = FocusPhase.FOCUS,
+            phaseEndsAt = mutableClock.now.plusSeconds(1_500),
+            currentRoundStartedAt = mutableClock.now,
+            completedFocusRounds = 0,
+            running = true,
+            config = FocusConfig(),
+        )
+        coEvery { focusStateStore.read() } returns saved
+        coEvery { taskCompletionRepo.getById(c.id) } returns c
+
+        controller.restore()
+
+        assertEquals(saved, controller.state.value)
+        coVerify(exactly = 0) { focusStateStore.clearIfMatches(any()) }
+    }
+
+    @Test
+    fun `恢复出的场次会重新拉起前台 Service`() = runTest {
+        val c = completion(status = TaskStatus.IN_PROGRESS)
+        val saved = FocusState(
+            completionId = c.id,
+            taskId = c.taskId,
+            planId = c.planId,
+            taskTitle = "任务",
+            phase = FocusPhase.FOCUS,
+            phaseEndsAt = mutableClock.now.plusSeconds(1_500),
+            currentRoundStartedAt = mutableClock.now,
+            completedFocusRounds = 0,
+            running = true,
+            config = FocusConfig(),
+        )
+        coEvery { focusStateStore.read() } returns saved
+        coEvery { taskCompletionRepo.getById(c.id) } returns c
+
+        controller.restore()
+
+        // 没有前台 Service 就没有常驻倒计时通知，计时也失去前台保活
+        verify(exactly = 1) { context.startForegroundService(any()) }
+    }
+
+    @Test
+    fun `恢复快照前任务已终态则丢弃`() = runTest {
+        val saved = FocusState(
+            completionId = "comp-1",
+            taskId = "task-comp-1",
+            planId = "plan-1",
+            taskTitle = "任务",
+            phase = FocusPhase.FOCUS,
+            phaseEndsAt = mutableClock.now.plusSeconds(1_500),
+            currentRoundStartedAt = mutableClock.now,
+            completedFocusRounds = 0,
+            running = true,
+            config = FocusConfig(),
+        )
+        coEvery { focusStateStore.read() } returns saved
+        coEvery { taskCompletionRepo.getById(saved.completionId) } returns completion(status = TaskStatus.COMPLETED)
+
+        controller.restore()
+
+        assertNull(controller.state.value)
+        coVerify { focusStateStore.clearIfMatches(saved) }
+    }
+
+    @Test
+    fun `恢复快照前计划已归档则丢弃`() = runTest {
+        val c = completion(status = TaskStatus.IN_PROGRESS)
+        val saved = FocusState(
+            completionId = c.id,
+            taskId = c.taskId,
+            planId = c.planId,
+            taskTitle = "任务",
+            phase = FocusPhase.SHORT_BREAK,
+            phaseEndsAt = mutableClock.now.plusSeconds(300),
+            currentRoundStartedAt = mutableClock.now.minusSeconds(1_500),
+            completedFocusRounds = 1,
+            running = true,
+            config = FocusConfig(),
+        )
+        coEvery { focusStateStore.read() } returns saved
+        coEvery { taskCompletionRepo.getById(c.id) } returns c
+        coEvery { planRepository.getById(c.planId) } returns plan(archived = true)
+
+        controller.restore()
+
+        assertNull(controller.state.value)
+        coVerify { focusStateStore.clearIfMatches(saved) }
+    }
+
+    @Test
+    fun `完成守门拒绝时保留专注状态供重试`() = runTest {
+        val c = completion(status = TaskStatus.IN_PROGRESS)
+        val statusChecked = CompletableDeferred<Unit>()
+        coEvery { completeTaskUseCase(c.id) } returns null
+        coEvery { taskCompletionRepo.getById(c.id) } coAnswers {
+            statusChecked.complete(Unit)
+            c
+        }
+        controller.start(c, task(), FocusConfig())
+
+        controller.completeTask()
+        statusChecked.await()
+
+        assertNotNull(controller.state.value)
+        verify(exactly = 0) { context.stopService(any()) }
+    }
+
+    @Test
+    fun `旧场次完成延迟返回不会停止新场次`() = runTest {
+        val first = completion(id = "comp-old", status = TaskStatus.IN_PROGRESS)
+        val second = completion(id = "comp-new", status = TaskStatus.IN_PROGRESS)
+        val completionEntered = CompletableDeferred<Unit>()
+        val releaseCompletion = CompletableDeferred<Unit>()
+        val completionReturned = CompletableDeferred<Unit>()
+        coEvery { completeTaskUseCase(first.id) } coAnswers {
+            completionEntered.complete(Unit)
+            releaseCompletion.await()
+            completionReturned.complete(Unit)
+            CompleteTaskUseCase.Result(
+                previous = first,
+                completed = first.copy(status = TaskStatus.COMPLETED),
+            )
+        }
+        controller.start(first, task("task-comp-old"), FocusConfig())
+
+        controller.completeTask()
+        completionEntered.await()
+        controller.abandon()
+        assertTrue(controller.start(second, task("task-comp-new"), FocusConfig()))
+        releaseCompletion.complete(Unit)
+        completionReturned.await()
+        Thread.sleep(50)
+
+        assertEquals(second.id, controller.state.value?.completionId)
+        verify(exactly = 1) { context.stopService(any()) }
+    }
+
+    @Test
+    fun `计时到期与同时打卡只记录一次专注轮`() = runTest {
+        val insertEntered = CompletableDeferred<Unit>()
+        val releaseInsert = CompletableDeferred<Unit>()
+        coEvery { focusSessionRepo.insert(any()) } coAnswers {
+            insertEntered.complete(Unit)
+            releaseInsert.await()
+        }
+        val c = completion(status = TaskStatus.IN_PROGRESS)
+        controller.start(c, task(), FocusConfig(focusMinutes = 1))
+        mutableClock.now = mutableClock.now.plusSeconds(60)
+
+        insertEntered.await()
+        controller.completeTask()
+        releaseInsert.complete(Unit)
+        awaitStopped()
+
+        coVerify(exactly = 1) { focusSessionRepo.insert(any()) }
+    }
 
     @Test
     fun `已有别的任务进行中时 start 被守门拒绝`() = runTest {
@@ -160,11 +379,11 @@ class FocusTimerControllerTest {
                 LocalDate.of(2026, 8, 8),
             )
         }
-        // PENDING → IN_PROGRESS 的写与闹钟取消在内部 scope 异步执行，轮询等待
-        coVerify(timeout = 2_000) {
+        // PENDING → IN_PROGRESS 的写与闹钟取消在 start 返回前完成
+        coVerify(exactly = 1) {
             taskCompletionRepo.upsert(withArg { assertEquals(TaskStatus.IN_PROGRESS, it.status) })
         }
-        verify(timeout = 2_000) { startingAlarmScheduler.cancelStartingAlarm(c.id) }
+        verify(exactly = 1) { startingAlarmScheduler.cancelStartingAlarm(c.id) }
     }
 
     // ---- 轮次记账与阶段流转 ----
@@ -225,6 +444,34 @@ class FocusTimerControllerTest {
                 assertEquals(25, it.plannedMinutes)
             })
         }
+    }
+
+    @Test
+    fun `阶段落库完成后才清已放弃场次快照`() = runTest {
+        val saveEntered = CompletableDeferred<Unit>()
+        val releaseSave = CompletableDeferred<Unit>()
+        coEvery { focusStateStore.saveIfUnchanged(any(), any()) } coAnswers {
+            saveEntered.complete(Unit)
+            releaseSave.await()
+        }
+        controller.start(
+            completion(status = TaskStatus.IN_PROGRESS),
+            task(),
+            FocusConfig(focusMinutes = 25),
+        )
+
+        controller.skipPhase()
+        saveEntered.await()
+        controller.abandon()
+
+        coVerify(exactly = 0) { focusStateStore.clearIfMatches(any()) }
+        releaseSave.complete(Unit)
+        coVerify(timeout = 2_000, exactly = 1) { focusStateStore.clearIfMatches(any()) }
+        coVerifyOrder {
+            focusStateStore.saveIfUnchanged(any(), any())
+            focusStateStore.clearIfMatches(any())
+        }
+        assertNull(controller.state.value)
     }
 
     @Test

@@ -6,6 +6,7 @@ import androidx.work.WorkManager
 import com.wakeplan.app.data.db.DatabaseSeeder
 import com.wakeplan.app.data.prefs.LocaleHelper
 import com.wakeplan.app.data.security.DatabaseKeyStore
+import com.wakeplan.app.focus.FocusTimerController
 import com.wakeplan.app.notification.NotificationChannels
 import com.wakeplan.app.notification.OverdueWorkScheduler
 import com.wakeplan.app.notification.WorkManagerConfigProvider
@@ -47,6 +48,7 @@ class App : Application(), Configuration.Provider {
     @Inject lateinit var localeHelper: LocaleHelper
     @Inject lateinit var widgetDataRefresher: com.wakeplan.app.widget.WidgetDataRefresher
     @Inject lateinit var retentionCleaner: com.wakeplan.app.data.db.CompletionRetentionCleaner
+    @Inject lateinit var focusTimerController: FocusTimerController
 
     override fun onCreate() {
         super.onCreate()
@@ -73,6 +75,7 @@ class App : Application(), Configuration.Provider {
         widgetDataRefresher.start(applicationScope)
         // 9. v0.5 数据保留：冷启按配置清理终态超龄 completion（默认永久不删）
         applicationScope.launch(Dispatchers.IO) { retentionCleaner.cleanIfConfigured() }
+        applicationScope.launch(Dispatchers.IO) { focusTimerController.restore() }
     }
 
     // WorkManager Configuration.Provider — WorkManager.getInstance(context) 时如果未初始化会调这个
