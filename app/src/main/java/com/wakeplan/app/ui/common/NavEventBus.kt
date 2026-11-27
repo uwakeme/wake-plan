@@ -1,8 +1,8 @@
 package com.wakeplan.app.ui.common
 
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * App-level navigation event bus — Phase 5.6
@@ -11,8 +11,7 @@ import kotlinx.coroutines.flow.asSharedFlow
  * - TodayWidgetProvider 点击 → MainActivity 启动 → 跳 Today tab
  * - 未来 Quick Settings Tile (5.7) 类似
  *
- * 用 SharedFlow + replay=0：每次 emit 只被当前 collect 一次（新启动 Activity 收不到老的）
- * — 这正是我们想要的：每次 widget 点击触发一次 jump
+ * 用 StateFlow 保留一个待处理事件，导航图就绪后消费；冷启动和引导页期间不会丢失。
  */
 object NavEventBus {
     sealed interface Event {
@@ -23,13 +22,14 @@ object NavEventBus {
         data class NavToFocus(val completionId: String) : Event
     }
 
-    private val _events = MutableSharedFlow<Event>(
-        replay = 0,
-        extraBufferCapacity = 1,
-    )
-    val events: SharedFlow<Event> = _events.asSharedFlow()
+    private val _event = MutableStateFlow<Event?>(null)
+    val events: StateFlow<Event?> = _event.asStateFlow()
 
     fun emit(event: Event) {
-        _events.tryEmit(event)
+        _event.value = event
+    }
+
+    fun consume(event: Event) {
+        _event.compareAndSet(event, null)
     }
 }

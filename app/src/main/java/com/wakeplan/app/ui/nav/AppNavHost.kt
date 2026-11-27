@@ -57,6 +57,8 @@ fun AppNavHost() {
     // Phase 5.6: 跨 Activity 边界的导航指令 — widget / Quick Settings Tile 触发
     LaunchedEffect(Unit) {
         NavEventBus.events.collect { event ->
+            event ?: return@collect
+            NavEventBus.consume(event)
             when (event) {
                 is NavEventBus.Event.NavToToday -> {
                     navController.navigate(BottomTab.Today.route) {
