@@ -80,6 +80,11 @@ class CompleteTaskUseCase @Inject constructor(
                 changed = true
             }
         }
-        if (changed) scheduleRefresher.refresh(date)
+        if (changed) {
+            // starting alarm 注册表是全局的：按历史日期刷新会连带取消今天的闹钟，
+            // 而历史任务本身不再补发通知（ScheduleManager 跳过已过 plannedStart），
+            // 所以统一按今天重排——与 TodayViewModel.undo 的同一口径。
+            scheduleRefresher.refresh(LocalDate.now(clock))
+        }
     }
 }
