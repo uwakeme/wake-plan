@@ -23,12 +23,9 @@ import javax.inject.Singleton
 @Singleton
 class StartingAlarmScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val registry: StartingAlarmRegistry,
 ) {
     private val alarmManager: AlarmManager? = context.getSystemService()
-
-    /** 本进程内通过 scheduleAll 挂过的 requestCode 集合——cancelAll 用它精确反注册 */
-    private val scheduledRequestCodes: MutableSet<Int> =
-        java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
 
     /**
      * 调度所有 starting trigger
@@ -36,7 +33,12 @@ class StartingAlarmScheduler @Inject constructor(
      */
     fun scheduleAll(plan: SchedulePlan) {
         val mgr = alarmManager ?: return
-        cancelAllStartingAlarms()
+        // 先反注册本进程此前挂过的闹钟（偏好关闭 / 计划变化后旧闹钟不残留），
+        // 再整批登记新的 requestCode——一次落盘，避免每条 trigger 一次同步写。
+        // 顺序上先写注册表再挂闹钟：进程若中途退出，注册表仍覆盖已挂的闹钟，
+        // 不会留下"有闹钟但没登记"的孤儿。
+        registry.snapshot().forEach { cancelPendingIntent(it) }
+        registry.replaceAll(plan.startingTriggers.map { requestCodeFor(it.completionId) }.toSet())
         plan.startingTriggers.forEach { trigger ->
             val pi = buildPendingIntent(trigger)
             val triggerAtMillis = trigger.triggerAt
@@ -58,24 +60,23 @@ class StartingAlarmScheduler @Inject constructor(
                 // Android 12+ 偶尔 throw（用户授权 race condition）— 降级
                 mgr.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
             }
-            scheduledRequestCodes.add(requestCodeFor(trigger.completionId))
         }
     }
 
     /** 取消某个 completion 的 starting alarm（用户点了"开始" / "跳过" / 任务已 COMPLETED） */
     fun cancelStartingAlarm(completionId: String) {
         cancelPendingIntent(requestCodeFor(completionId))
-        scheduledRequestCodes.remove(requestCodeFor(completionId))
+        registry.remove(requestCodeFor(completionId))
     }
 
     /**
      * 全量取消（重新 schedule / 用户关闭 starting 偏好时调用）。
      * v0.4.1 实装：之前是空实现，关闭提醒开关后已挂闹钟照响。
-     * 进程重启后本集合为空，残留闹钟由 Receiver 的 PENDING 状态守卫静默吞掉。
+     * 进程重启后从持久化注册表读取 requestCode，仍能精确反注册。
      */
     fun cancelAllStartingAlarms() {
-        scheduledRequestCodes.forEach { cancelPendingIntent(it) }
-        scheduledRequestCodes.clear()
+        registry.snapshot().forEach { cancelPendingIntent(it) }
+        registry.clear()
     }
 
     /** 按 requestCode 取消闹钟——extras 不参与 Intent 匹配，action+component 相同即可 */
