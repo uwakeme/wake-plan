@@ -51,8 +51,8 @@ fun WpTimePickerDialog(
             tonalElevation = 6.dp,
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(WpSpacing.xxl),
+                verticalArrangement = Arrangement.spacedBy(WpSpacing.lg),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(text = title, style = MaterialTheme.typography.titleMedium)

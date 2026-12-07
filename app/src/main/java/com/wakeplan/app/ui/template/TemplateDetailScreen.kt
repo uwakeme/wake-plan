@@ -1,5 +1,6 @@
 package com.wakeplan.app.ui.template
 
+import com.wakeplan.app.ui.common.WpSpacing
 import com.wakeplan.app.ui.common.WpRadius
 
 
@@ -111,12 +112,12 @@ fun TemplateDetailScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
+                top = padding.calculateTopPadding() + WpSpacing.sm,
                 bottom = padding.calculateBottomPadding() + 88.dp,
-                start = 16.dp,
-                end = 16.dp,
+                start = WpSpacing.lg,
+                end = WpSpacing.lg,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(WpSpacing.md),
         ) {
             item { TemplateHeader(currentTemplate) }
             if (currentTemplate.tasks.isEmpty()) {
@@ -130,7 +131,7 @@ fun TemplateDetailScreen(
                             text = stringResource(R.string.tpl_detail_no_tasks),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(20.dp),
+                            modifier = Modifier.padding(WpSpacing.xl),
                         )
                     }
                 }
@@ -152,7 +153,7 @@ fun TemplateDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp),
+                .padding(WpSpacing.lg),
             contentAlignment = Alignment.BottomCenter,
         ) {
             Button(
@@ -180,7 +181,7 @@ private fun TemplateHeader(template: PlanTemplate) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(WpSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -227,7 +228,7 @@ private fun TaskPreviewRow(task: Task) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(WpSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -249,7 +250,7 @@ private fun TaskPreviewRow(task: Task) {
                         text = stringResource(R.string.common_pinned),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                        modifier = Modifier.padding(horizontal = WpSpacing.xs, vertical = WpSpacing.xxs),
                     )
                 }
             }

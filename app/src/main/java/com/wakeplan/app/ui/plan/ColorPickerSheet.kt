@@ -1,5 +1,6 @@
 package com.wakeplan.app.ui.plan
 
+import com.wakeplan.app.ui.common.WpSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -75,9 +76,9 @@ fun ColorPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = WpSpacing.xxl)
+                .padding(bottom = WpSpacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(WpSpacing.lg),
         ) {
             Text(
                 text = stringResource(R.string.plan_create_color_picker_title),
@@ -136,7 +137,7 @@ private fun HsvColorPicker(
     onHsvChange: (HsvState) -> Unit,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(WpSpacing.lg),
     ) {
         SaturationValuePanel(
             hue = hsv.h,
@@ -301,9 +302,9 @@ private fun ColorPreviewRow(hsv: HsvState) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(12.dp),
+            .padding(WpSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WpSpacing.md),
     ) {
         Box(
             modifier = Modifier

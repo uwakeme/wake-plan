@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.wakeplan.app.R
 import com.wakeplan.app.domain.model.Plan
+import com.wakeplan.app.ui.common.WpSpacing
 import com.wakeplan.app.ui.common.TimeFormat
 import com.wakeplan.app.ui.common.WpRadius
 import com.wakeplan.app.ui.common.WpTimePickerDialog
@@ -85,8 +86,8 @@ internal fun QuickAddTaskSheet(
             modifier = Modifier
                 .fillMaxWidth()
 
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(start = WpSpacing.xl, end = WpSpacing.xl, bottom = WpSpacing.xxxl),
+            verticalArrangement = Arrangement.spacedBy(WpSpacing.lg),
         ) {
             Text(
                 text = stringResource(R.string.today_quick_add_title),
@@ -113,7 +114,7 @@ internal fun QuickAddTaskSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(WpSpacing.sm),
                 ) {
                     plans.forEach { plan ->
                         FilterChip(
@@ -147,7 +148,7 @@ internal fun QuickAddTaskSheet(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(WpSpacing.md),
                 ) {
                     TimeField(
                         label = stringResource(R.string.task_start_time_label),
@@ -259,7 +260,7 @@ private fun TimeField(
         modifier = modifier.clickable(onClick = onClick),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = WpSpacing.lg, vertical = WpSpacing.md),
         ) {
             Text(
                 text = label,

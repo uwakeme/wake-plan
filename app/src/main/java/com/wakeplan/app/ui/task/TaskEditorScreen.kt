@@ -52,6 +52,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import com.wakeplan.app.R
+import com.wakeplan.app.ui.common.WpSpacing
 import com.wakeplan.app.ui.common.WpTimePickerDialog
 import com.wakeplan.app.ui.common.TimeFormat
 import com.wakeplan.app.domain.model.RepeatRule
@@ -100,7 +101,7 @@ fun TaskEditorScreen(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(WpSpacing.md),
         ) {
             Spacer(Modifier.height(8.dp))
 
@@ -124,14 +125,14 @@ fun TaskEditorScreen(
                     text = stringResource(R.string.task_cross_midnight_hint, durationMin),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = WpSpacing.xl),
                 )
             } else if (endMinutes <= startMinutes) {
                 Text(
                     text = stringResource(R.string.task_end_before_start_error),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = WpSpacing.xl),
                 )
             }
 
@@ -240,7 +241,7 @@ private fun TopBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = WpSpacing.xl),
     ) {
         TextButton(
             onClick = onBack,
@@ -248,7 +249,7 @@ private fun TopBar(
         ) {
             Text(
                 text = stringResource(R.string.common_cancel),
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Normal,
             )
@@ -257,8 +258,7 @@ private fun TopBar(
         Text(
             text = if (isEdit) stringResource(R.string.task_edit_title)
             else stringResource(R.string.task_new_title),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.align(Alignment.Center),
         )
@@ -270,7 +270,7 @@ private fun TopBar(
         ) {
             Text(
                 text = stringResource(R.string.common_save),
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleSmall,
                 color = if (isValid) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                 fontWeight = FontWeight.SemiBold,
@@ -293,16 +293,15 @@ private fun TitleInputCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = WpSpacing.xl),
     ) {
         Box(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(WpSpacing.lg),
         ) {
             if (value.isEmpty()) {
                 Text(
                     text = stringResource(R.string.task_title_hint),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
                 )
             }
@@ -314,9 +313,8 @@ private fun TitleInputCard(
                     }
                 },
                 singleLine = true,
-                textStyle = androidx.compose.ui.text.TextStyle(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Medium,
+                // 【审查修复】标题字号改走规范刻度（20sp = 卡片标题，semibold）
+                textStyle = MaterialTheme.typography.titleLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface,
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -330,11 +328,9 @@ private fun TitleInputCard(
 private fun SectionTitle(text: String) {
     Text(
         text = text.uppercase(),
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.5.sp,
+        style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = WpSpacing.xxl, vertical = WpSpacing.xs),
     )
 }
 
@@ -356,13 +352,13 @@ private fun ClickableRowCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = WpSpacing.xl)
             .clickable(onClick = onClick),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = WpSpacing.lg, vertical = WpSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -374,23 +370,23 @@ private fun ClickableRowCard(
 
             Text(
                 text = label,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp),
+                    .padding(start = WpSpacing.md),
             )
 
             Text(
                 text = value,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.bodyLarge,
                 color = if (isPlaceholder) {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                modifier = Modifier.padding(end = if (showChevron) 4.dp else 0.dp),
+                modifier = Modifier.padding(end = if (showChevron) WpSpacing.xs else 0.dp),
             )
 
             if (showChevron) {
@@ -422,13 +418,13 @@ private fun ToggleRowCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = WpSpacing.xl)
             .clickable { onCheckedChange(!checked) },
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = WpSpacing.lg, vertical = WpSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -441,19 +437,19 @@ private fun ToggleRowCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp),
+                    .padding(start = WpSpacing.md),
             ) {
                 Text(
                     text = label,
-                    fontSize = 15.sp,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = description,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(top = 2.dp),
+                    modifier = Modifier.padding(top = WpSpacing.xxs),
                 )
             }
 
@@ -474,9 +470,9 @@ private fun RepeatChips(
     FlowRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = WpSpacing.xl),
+        horizontalArrangement = Arrangement.spacedBy(WpSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(WpSpacing.sm),
     ) {
         RepeatRule.values().forEach { rule ->
             val isSelected = selected == rule
@@ -496,11 +492,11 @@ private fun RepeatChips(
                     .clip(RoundedCornerShape(12.dp))
                     .background(bgColor)
                     .clickable { onSelect(rule) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = WpSpacing.md, vertical = WpSpacing.sm),
             ) {
                 Text(
                     text = ruleLabel(rule),
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = textColor,
                 )
@@ -517,8 +513,8 @@ private fun DayPickerRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = WpSpacing.xl),
+        horizontalArrangement = Arrangement.spacedBy(WpSpacing.sm),
     ) {
         val daysOrder = listOf(
             DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
@@ -556,7 +552,7 @@ private fun DayPickerRow(
             ) {
                 Text(
                     text = dayLabel(day),
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = textColor,
                     textAlign = TextAlign.Center,
@@ -573,16 +569,16 @@ private fun DeleteButton(onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.error.copy(alpha = 0.1f),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = WpSpacing.xl)
             .clickable(onClick = onClick),
     ) {
         Box(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(WpSpacing.lg),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = stringResource(R.string.common_delete),
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -603,8 +599,8 @@ private fun NoteEditorDialog(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(WpSpacing.xxl),
+                verticalArrangement = Arrangement.spacedBy(WpSpacing.lg),
             ) {
                 Text(
                     text = stringResource(R.string.task_notes_label),

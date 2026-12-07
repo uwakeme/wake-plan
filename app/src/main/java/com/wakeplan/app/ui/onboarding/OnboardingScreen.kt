@@ -1,5 +1,6 @@
 package com.wakeplan.app.ui.onboarding
 
+import com.wakeplan.app.ui.common.WpSpacing
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -130,7 +131,7 @@ fun OnboardingScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 32.dp),
+                .padding(horizontal = WpSpacing.xxxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(80.dp))
@@ -154,7 +155,7 @@ fun OnboardingScreen(
             ) {
                 Text(
                     text = "W",
-                    fontSize = 36.sp,
+                    style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF090E1A),
                 )
@@ -168,7 +169,7 @@ fun OnboardingScreen(
                     1 -> stringResource(R.string.onboarding_step2_title)
                     else -> stringResource(R.string.onboarding_step3_title)
                 },
-                fontSize = 36.sp,
+                style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.04).sp,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -188,7 +189,7 @@ fun OnboardingScreen(
                         stringResource(R.string.onboarding_step3_body_denied)
                     }
                 },
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.bodyLarge,
                 color = WpTextTertiaryDark,
                 textAlign = TextAlign.Center,
                 lineHeight = 22.sp,
@@ -217,7 +218,7 @@ fun OnboardingScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp),
+                    .padding(bottom = WpSpacing.lg),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -257,8 +258,7 @@ fun OnboardingScreen(
                 Text(
                     text = if (step < 2) stringResource(R.string.onboarding_next)
                     else stringResource(R.string.onboarding_get_started),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium,
                 )
             }
 
@@ -271,7 +271,7 @@ fun OnboardingScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_skip),
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = WpTextTertiaryDark,
                     )
                 }
@@ -287,7 +287,7 @@ fun OnboardingScreen(
 @Composable
 private fun WelcomeFeatures() {
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(WpSpacing.lg),
     ) {
         FeatureItem(
             icon = "📋",
@@ -308,7 +308,7 @@ private fun PermissionFeatures(
     onRequest: () -> Unit,
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(WpSpacing.lg),
     ) {
         FeatureItem(
             icon = "🔔",
@@ -334,7 +334,7 @@ private fun PermissionFeatures(
             ) {
                 Text(
                     text = stringResource(R.string.onboarding_request_permission),
-                    fontSize = 15.sp,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -342,7 +342,7 @@ private fun PermissionFeatures(
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.onboarding_permission_granted),
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = WpPrimaryDark,
                 textAlign = TextAlign.Center,
@@ -355,7 +355,7 @@ private fun PermissionFeatures(
 @Composable
 private fun FinishFeatures() {
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(WpSpacing.lg),
     ) {
         FeatureItem(
             icon = "✨",
@@ -378,7 +378,7 @@ private fun FeatureItem(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(WpSpacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -397,20 +397,20 @@ private fun FeatureItem(
         ) {
             Text(
                 text = icon,
-                fontSize = 20.sp,
+                style = MaterialTheme.typography.titleLarge,
             )
         }
         Column {
             Text(
                 text = title,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = description,
-                fontSize = 13.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 color = WpTextTertiaryDark,
                 lineHeight = 18.sp,
             )

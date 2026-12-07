@@ -89,6 +89,7 @@ import com.wakeplan.app.domain.model.TaskCompletion
 import com.wakeplan.app.domain.model.TaskStatus
 import com.wakeplan.app.notification.NotificationBuilder
 import com.wakeplan.app.notification.NotificationPermissionChecker
+import com.wakeplan.app.ui.common.WpSpacing
 import com.wakeplan.app.ui.common.WpRadius
 import com.wakeplan.app.ui.theme.PlanSideProjectDark
 import com.wakeplan.app.ui.theme.WpBgOverlayDark
@@ -158,11 +159,9 @@ private fun SettingIcon(
 private fun SectionTitle(text: String) {
     Text(
         text = text.uppercase(),
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.72.sp,
+        style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.tertiary,
-        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 24.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = WpSpacing.xs, end = WpSpacing.xs, top = WpSpacing.xxl, bottom = WpSpacing.sm),
     )
 }
 
@@ -201,27 +200,27 @@ private fun SettingToggleRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onChange(!checked) }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = WpSpacing.lg, vertical = WpSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SettingIcon(icon = icon, tint = iconTint)
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp),
+                    .padding(start = WpSpacing.md),
             ) {
                 Text(
                     text = title,
-                    fontSize = 15.sp,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = WpSpacing.xxs),
                     )
                 }
             }
@@ -263,36 +262,36 @@ private fun SettingNavRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = WpSpacing.lg, vertical = WpSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SettingIcon(icon = icon, tint = iconTint)
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp),
+                    .padding(start = WpSpacing.md),
             ) {
                 Text(
                     text = title,
-                    fontSize = 15.sp,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = WpSpacing.xxs),
                     )
                 }
             }
             if (value != null) {
                 Text(
                     text = value,
-                    fontSize = 14.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(end = 6.dp),
+                    modifier = Modifier.padding(end = WpSpacing.sm),
                 )
             }
             Icon(
@@ -331,27 +330,27 @@ private fun SettingDropdownRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { expanded = true }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = WpSpacing.lg, vertical = WpSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SettingIcon(icon = icon, tint = iconTint)
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp),
+                    .padding(start = WpSpacing.md),
             ) {
                 Text(
                     text = title,
-                    fontSize = 15.sp,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = WpSpacing.xxs),
                     )
                 }
             }
@@ -360,8 +359,7 @@ private fun SettingDropdownRow(
                     Text(
                         text = optionLabel(value),
                         color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 DropdownMenu(
@@ -599,7 +597,7 @@ private fun AboutAppCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 32.dp, horizontal = 24.dp),
+                .padding(vertical = WpSpacing.xxxl, horizontal = WpSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
@@ -618,28 +616,27 @@ private fun AboutAppCard(
             ) {
                 Text(
                     text = "W",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
             }
             Spacer(Modifier.height(16.dp))
             Text(
                 text = "Wake Plan",
-                fontSize = 20.sp,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "v$versionName (build $versionCode)",
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             )
             Spacer(Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.about_tagline),
-                fontSize = 13.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,
             )
@@ -770,20 +767,19 @@ fun SettingsScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(
-                top = 16.dp,
-                bottom = 24.dp,
-                start = 20.dp,
-                end = 20.dp,
+                top = WpSpacing.lg,
+                bottom = WpSpacing.xxl,
+                start = WpSpacing.xl,
+                end = WpSpacing.xl,
             ),
         ) {
             item {
                 Text(
                     text = stringResource(R.string.settings_title),
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium,
                     letterSpacing = (-0.04).sp,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(bottom = 16.dp),
+                    modifier = Modifier.padding(bottom = WpSpacing.lg),
                 )
             }
 
@@ -852,7 +848,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.settings_test_notification),
-                        modifier = Modifier.padding(vertical = 4.dp),
+                        modifier = Modifier.padding(vertical = WpSpacing.xs),
                     )
                 }
             }
@@ -874,7 +870,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(12.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(start = 4.dp),
+                        modifier = Modifier.padding(start = WpSpacing.xs),
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
@@ -1112,7 +1108,7 @@ private fun LanguageChoiceDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onSelect(choice) }
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = WpSpacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         androidx.compose.material3.RadioButton(
@@ -1161,7 +1157,7 @@ private fun RetentionDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onSelect(days) }
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = WpSpacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         androidx.compose.material3.RadioButton(

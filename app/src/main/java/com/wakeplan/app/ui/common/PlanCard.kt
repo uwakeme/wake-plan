@@ -111,9 +111,9 @@ fun PlanCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
+                        .padding(WpSpacing.xl),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(WpSpacing.md),
                 ) {
                     Box(
                         modifier = Modifier
@@ -132,14 +132,11 @@ fun PlanCard(
 
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(WpSpacing.xxs),
                     ) {
                         Text(
                             text = data.plan.title,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 17.sp,
-                            ),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
@@ -149,16 +146,14 @@ fun PlanCard(
                                 data.totalTaskCount,
                                 data.todayDurationMinutes,
                             ),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 13.sp,
-                            ),
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.tertiary,
                         )
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(WpSpacing.sm),
                     ) {
                         StatusBadge(label = statusLabel, accent = statusColor)
                         Icon(
@@ -179,14 +174,11 @@ private fun StatusBadge(label: String, accent: Color) {
     Box(
         modifier = Modifier
             .background(accent.copy(alpha = 0.12f), RoundedCornerShape(WpRadius.full))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = WpSpacing.sm, vertical = WpSpacing.xs),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
-            ),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
             color = accent,
         )
     }
@@ -197,7 +189,7 @@ private fun StatusBadge(label: String, accent: Color) {
 private fun PlanCardPreviewActive() {
     WakePlanTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(20.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WpSpacing.lg), modifier = Modifier.padding(WpSpacing.xl)) {
                 PlanCard(
                     data = sampleData(
                         title = "Fitness Routine",

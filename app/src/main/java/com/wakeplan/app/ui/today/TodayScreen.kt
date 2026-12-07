@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wakeplan.app.R
+import com.wakeplan.app.ui.common.WpSpacing
 import com.wakeplan.app.ui.common.TimeFormat
 import com.wakeplan.app.domain.model.Plan
 import com.wakeplan.app.domain.model.TaskCompletion
@@ -286,7 +287,7 @@ private fun TodayContent(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            top = 16.dp,
+            top = WpSpacing.lg,
             bottom = 100.dp,
             start = 0.dp,
             end = 0.dp,
@@ -298,7 +299,7 @@ private fun TodayContent(
 
         item(key = "now-card") {
             Spacer(Modifier.height(16.dp))
-            Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Box(modifier = Modifier.padding(horizontal = WpSpacing.xl)) {
                 NowCard(
                     currentTask = currentTask,
                     now = state.now,
@@ -316,7 +317,7 @@ private fun TodayContent(
 
         item(key = "timeline") {
             Spacer(Modifier.height(16.dp))
-            Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Box(modifier = Modifier.padding(horizontal = WpSpacing.xl)) {
                 TodayTimeLine(
                     date = state.date,
                     isViewingToday = isViewingToday,
@@ -339,7 +340,7 @@ private fun TodayContent(
                     c.taskA.taskId == item.completion.taskId || c.taskB.taskId == item.completion.taskId
                 }
                 Spacer(Modifier.height(if (index == 0) 12.dp else 0.dp))
-                Box(modifier = Modifier.padding(horizontal = 20.dp).animateItem()) {
+                Box(modifier = Modifier.padding(horizontal = WpSpacing.xl).animateItem()) {
                     WpAnimateInContainer(index = index) {
                         TodayTaskCard(
                             item = item,
@@ -368,7 +369,7 @@ private fun TodayContent(
                     c.taskA.taskId == item.completion.taskId || c.taskB.taskId == item.completion.taskId
                 }
                 Spacer(Modifier.height(if (index == 0) 12.dp else 0.dp))
-                Box(modifier = Modifier.padding(horizontal = 20.dp).animateItem()) {
+                Box(modifier = Modifier.padding(horizontal = WpSpacing.xl).animateItem()) {
                     WpAnimateInContainer(index = index + inProgressOrCurrent.size) {
                         TodayTaskCard(
                             item = item,
@@ -394,7 +395,7 @@ private fun TodayContent(
             }
             itemsIndexed(completedTasks, key = { _, item -> "task-${item.completion.id}" }) { index, item ->
                 Spacer(Modifier.height(if (index == 0) 12.dp else 0.dp))
-                Box(modifier = Modifier.padding(horizontal = 20.dp).animateItem()) {
+                Box(modifier = Modifier.padding(horizontal = WpSpacing.xl).animateItem()) {
                     TodayTaskCard(
                         item = item,
                         conflicts = emptyList(),
@@ -443,13 +444,12 @@ private fun TodayHeader(date: LocalDate, now: LocalDateTime, isViewingToday: Boo
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+            .padding(start = WpSpacing.xxl, end = WpSpacing.xxl, top = WpSpacing.lg, bottom = WpSpacing.sm),
     ) {
         Text(
             text = metaStr,
             fontFamily = FontFamily.Monospace,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.bodyMedium,
             letterSpacing = 0.05.sp,
             color = MaterialTheme.colorScheme.tertiary,
         )
@@ -461,22 +461,19 @@ private fun TodayHeader(date: LocalDate, now: LocalDateTime, isViewingToday: Boo
             Row {
                 Text(
                     text = before,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium,
                     letterSpacing = (-0.04).sp,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = highlightWord,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium,
                     letterSpacing = (-0.04).sp,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     text = after,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium,
                     letterSpacing = (-0.04).sp,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -484,8 +481,7 @@ private fun TodayHeader(date: LocalDate, now: LocalDateTime, isViewingToday: Boo
         } else {
             Text(
                 text = greeting,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium,
                 letterSpacing = (-0.04).sp,
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -497,11 +493,11 @@ private fun TodayHeader(date: LocalDate, now: LocalDateTime, isViewingToday: Boo
 private fun SectionHeader(title: String) {
     Text(
         text = title,
-        fontSize = 15.sp,
+        style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
         letterSpacing = (-0.01).sp,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp),
+        modifier = Modifier.padding(start = WpSpacing.xxl, end = WpSpacing.xxl, top = WpSpacing.xl, bottom = WpSpacing.md),
     )
 }
 
@@ -561,7 +557,7 @@ private fun NowCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(WpSpacing.xxl),
         ) {
             if (currentTask != null && isViewingToday) {
                 val isInProgress = currentTask.completion.status == TaskStatus.IN_PROGRESS
@@ -585,7 +581,7 @@ private fun NowCard(
                     Text(
                         text = if (isInProgress) stringResource(R.string.today_status_in_progress)
                         else stringResource(R.string.today_status_starting_soon),
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.12.sp,
                         color = MaterialTheme.colorScheme.error,
@@ -596,7 +592,7 @@ private fun NowCard(
 
                 Text(
                     text = currentTask.task.title,
-                    fontSize = 20.sp,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                     maxLines = 1,
@@ -610,7 +606,7 @@ private fun NowCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(WpRadius.full))
                             .background(planColor.copy(alpha = 0.15f))
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                            .padding(horizontal = WpSpacing.md, vertical = WpSpacing.xs),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -622,8 +618,7 @@ private fun NowCard(
                             Spacer(Modifier.width(5.dp))
                             Text(
                                 text = currentTask.plan.title,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = planColor,
                             )
                         }
@@ -658,14 +653,13 @@ private fun NowCard(
                     Text(
                         text = "$startTime – $endTime",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.6f),
                     )
                     Text(
                         text = stringResource(R.string.today_remaining_label, remainingText),
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -705,7 +699,7 @@ private fun NowCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(WpSpacing.md),
                 ) {
                     val actionLabel = when {
                         isInProgress -> stringResource(R.string.today_btn_complete)
@@ -735,7 +729,7 @@ private fun NowCard(
                         shadowElevation = 8.dp,
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(WpSpacing.lg),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -748,7 +742,7 @@ private fun NowCard(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = actionLabel,
-                                fontSize = 15.sp,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onPrimary,
                             )
@@ -779,15 +773,14 @@ private fun NowCard(
                 Text(
                     text = if (isViewingToday) stringResource(R.string.today_nowcard_next_up)
                     else stringResource(R.string.today_nowcard_no_task),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = if (isViewingToday) stringResource(R.string.today_nowcard_free_slot)
                     else stringResource(R.string.today_nowcard_pick_date),
-                    fontSize = 15.sp,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = Color.White.copy(alpha = 0.7f),
                 )
             }
@@ -874,7 +867,7 @@ private fun TodayTimeLine(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = titleText,
-            fontSize = 15.sp,
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.01).sp,
             color = MaterialTheme.colorScheme.onBackground,
@@ -891,7 +884,7 @@ private fun TodayTimeLine(
                     shape = RoundedCornerShape(WpRadius.lg),
                 )
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = WpSpacing.lg, vertical = WpSpacing.md)
         ) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -1210,14 +1203,14 @@ private fun TodayTaskCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = WpSpacing.lg, vertical = WpSpacing.lg),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(WpSpacing.md),
             ) {
                 Text(
                     text = timeText,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = timeTextColor.copy(alpha = alphaMod),
                     modifier = Modifier.width(96.dp),
@@ -1233,7 +1226,7 @@ private fun TodayTaskCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.task.title,
-                        fontSize = 15.sp,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = alphaMod),
                         maxLines = 1,
@@ -1243,8 +1236,7 @@ private fun TodayTaskCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = item.plan.title,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.tertiary.copy(alpha = alphaMod),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1366,7 +1358,7 @@ private fun ConflictBanner(
         color = MaterialTheme.colorScheme.errorContainer,
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(WpSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -1393,7 +1385,7 @@ private fun EmptyTodayState(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(WpSpacing.xxl),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1434,7 +1426,7 @@ private fun WpSnackbar(data: SnackbarData) {
     val showDismiss = data.visuals.withDismissAction
     Surface(
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = WpSpacing.lg, vertical = WpSpacing.md),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -1446,7 +1438,7 @@ private fun WpSnackbar(data: SnackbarData) {
         shadowElevation = 8.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = WpSpacing.lg, vertical = WpSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -1462,7 +1454,7 @@ private fun WpSnackbar(data: SnackbarData) {
                 TextButton(
                     onClick = { data.performAction() },
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 12.dp, vertical = 4.dp,
+                        horizontal = WpSpacing.md, vertical = WpSpacing.xs,
                     ),
                 ) {
                     Text(

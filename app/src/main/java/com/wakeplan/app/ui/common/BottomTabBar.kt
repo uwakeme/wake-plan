@@ -179,9 +179,7 @@ private fun RowScope.BottomTabCell(
             Spacer(Modifier.height(3.dp))
             Text(
                 text = tab.label,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.6.sp,
+                style = MaterialTheme.typography.labelSmall,
                 color = textColor,
             )
         }

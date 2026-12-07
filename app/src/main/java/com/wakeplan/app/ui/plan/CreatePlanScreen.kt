@@ -1,5 +1,6 @@
 package com.wakeplan.app.ui.plan
 
+import com.wakeplan.app.ui.common.WpSpacing
 import com.wakeplan.app.ui.common.WpRadius
 
 
@@ -109,8 +110,8 @@ fun CreatePlanScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+                .padding(horizontal = WpSpacing.xl, vertical = WpSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(WpSpacing.xl),
         ) {
             TitleField(
                 value = title,
@@ -136,7 +137,7 @@ fun CreatePlanScreen(
                     text = stringResource(R.string.plan_create_start_date_default_runtime, startDateText),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    modifier = Modifier.padding(horizontal = WpSpacing.lg, vertical = WpSpacing.lg),
                 )
             }
 
@@ -263,8 +264,8 @@ private fun ColorPresetGrid(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 100.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WpSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(WpSpacing.md),
     ) {
         items(PlanColorPresets.PRESETS) { hex ->
             ColorSwatch(

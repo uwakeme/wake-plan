@@ -56,6 +56,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.StarOutline
 import com.wakeplan.app.R
 import com.wakeplan.app.domain.usecase.StatsUseCase
+import com.wakeplan.app.ui.common.WpSpacing
 import com.wakeplan.app.ui.common.WpRadius
 import com.wakeplan.app.ui.common.parseHexColor
 import com.wakeplan.app.ui.theme.PlanSideProjectDark
@@ -79,11 +80,10 @@ fun StatsScreen() {
 
         Text(
             text = stringResource(R.string.stats_title),
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium,
             letterSpacing = (-0.04).sp,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = WpSpacing.xl),
         )
 
         Spacer(Modifier.height(16.dp))
@@ -131,7 +131,7 @@ private fun RangeToggle(
 ) {
     Box(
         modifier = Modifier
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = WpSpacing.xl)
             .fillMaxWidth()
             .clip(RoundedCornerShape(WpRadius.xl))
             .background(MaterialTheme.colorScheme.surface)
@@ -140,13 +140,13 @@ private fun RangeToggle(
                 color = MaterialTheme.colorScheme.outlineVariant,
                 shape = RoundedCornerShape(WpRadius.xl),
             )
-            .padding(4.dp),
+            .padding(WpSpacing.xs),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(WpSpacing.xs),
         ) {
             RangeButton(
                 label = stringResource(R.string.stats_range_week),
@@ -186,7 +186,7 @@ private fun RangeButton(
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = label,
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = if (selected) Color(0xFF090E1A) else MaterialTheme.colorScheme.tertiary,
             )
@@ -201,12 +201,12 @@ private fun StatsGrid(result: StatsUseCase.StatsResult) {
     val streakDays = calculateStreak(result.perDay)
 
     Column(
-        modifier = Modifier.padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.padding(horizontal = WpSpacing.xl),
+        verticalArrangement = Arrangement.spacedBy(WpSpacing.md),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(WpSpacing.md),
         ) {
             StatCard(
                 icon = Icons.Outlined.Schedule,
@@ -225,7 +225,7 @@ private fun StatsGrid(result: StatsUseCase.StatsResult) {
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(WpSpacing.md),
         ) {
             StatCard(
                 icon = Icons.Outlined.StarOutline,
@@ -244,7 +244,7 @@ private fun StatsGrid(result: StatsUseCase.StatsResult) {
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(WpSpacing.md),
         ) {
             // v0.6：窗口内实际专注时长（番茄钟）
             StatCard(
@@ -287,7 +287,7 @@ private fun StatCard(
             color = MaterialTheme.colorScheme.outlineVariant,
         ),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(WpSpacing.lg)) {
             Box(
                 modifier = Modifier
                     .size(32.dp)
@@ -305,8 +305,7 @@ private fun StatCard(
             Spacer(Modifier.height(10.dp))
             Text(
                 text = value,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium,
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurface,
                 lineHeight = 28.sp,
@@ -314,8 +313,7 @@ private fun StatCard(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = label,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.tertiary,
             )
         }
@@ -327,7 +325,7 @@ private fun PerPlanList(result: StatsUseCase.StatsResult) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = WpSpacing.xl),
         shape = RoundedCornerShape(WpRadius.xl),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(
@@ -335,10 +333,10 @@ private fun PerPlanList(result: StatsUseCase.StatsResult) {
             color = MaterialTheme.colorScheme.outlineVariant,
         ),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(WpSpacing.lg)) {
             Text(
                 text = stringResource(R.string.stats_per_plan_title),
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -354,7 +352,7 @@ private fun PerPlanList(result: StatsUseCase.StatsResult) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = WpSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -375,8 +373,7 @@ private fun PerPlanList(result: StatsUseCase.StatsResult) {
                         Text(
                             text = "${bucket.completedCount}",
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                 }
@@ -390,7 +387,7 @@ private fun EmptyStatsState() {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = WpSpacing.xl),
         shape = RoundedCornerShape(WpRadius.xl),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(
@@ -399,7 +396,7 @@ private fun EmptyStatsState() {
         ),
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.padding(WpSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -430,7 +427,7 @@ private fun PerDayLineChart(result: StatsUseCase.StatsResult) {
             text = stringResource(R.string.stats_per_day_empty),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = WpSpacing.xl),
         )
         return
     }
@@ -439,16 +436,18 @@ private fun PerDayLineChart(result: StatsUseCase.StatsResult) {
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val textMeasurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(
-        fontSize = 10.sp,
+    // 【审查修复】图表刻度字号改走规范刻度（10sp = 最小标签）；
+    // 字距保持 0（图表数字不需要 0.06em 的标签字距）
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(
         color = onSurfaceVariant,
+        letterSpacing = 0.sp,
     )
     val density = LocalDensity.current
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = WpSpacing.xl),
         shape = RoundedCornerShape(WpRadius.xl),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(
@@ -456,10 +455,10 @@ private fun PerDayLineChart(result: StatsUseCase.StatsResult) {
             color = MaterialTheme.colorScheme.outlineVariant,
         ),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(WpSpacing.lg)) {
             Text(
                 text = stringResource(R.string.stats_per_day_title),
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -562,7 +561,7 @@ private fun PerPlanBarChart(result: StatsUseCase.StatsResult) {
             text = stringResource(R.string.stats_per_plan_empty),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = WpSpacing.xl),
         )
         return
     }
@@ -570,13 +569,16 @@ private fun PerPlanBarChart(result: StatsUseCase.StatsResult) {
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val textMeasurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(fontSize = 10.sp, color = onSurfaceVariant)
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(
+        color = onSurfaceVariant,
+        letterSpacing = 0.sp,
+    )
     val density = LocalDensity.current
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = WpSpacing.xl),
         shape = RoundedCornerShape(WpRadius.xl),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(
@@ -584,10 +586,10 @@ private fun PerPlanBarChart(result: StatsUseCase.StatsResult) {
             color = MaterialTheme.colorScheme.outlineVariant,
         ),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(WpSpacing.lg)) {
             Text(
                 text = stringResource(R.string.stats_per_plan_bar_title),
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )

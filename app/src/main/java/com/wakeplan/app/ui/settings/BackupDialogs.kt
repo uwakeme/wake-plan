@@ -1,5 +1,6 @@
 package com.wakeplan.app.ui.settings
 
+import com.wakeplan.app.ui.common.WpSpacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -115,7 +116,7 @@ fun ImportConfirmDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.backup_import_confirm_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WpSpacing.xs)) {
                 Text(
                     stringResource(R.string.backup_import_confirm_text),
                     style = MaterialTheme.typography.bodyMedium,

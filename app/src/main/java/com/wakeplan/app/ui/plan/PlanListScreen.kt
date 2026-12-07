@@ -39,6 +39,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wakeplan.app.R
 import com.wakeplan.app.domain.model.Plan
+import com.wakeplan.app.ui.common.WpSpacing
 import com.wakeplan.app.ui.common.PlanCard
 import com.wakeplan.app.ui.common.WpAddFab
 import com.wakeplan.app.ui.common.WpRadius
@@ -79,12 +80,11 @@ fun PlanListScreen(
 
             Text(
                 text = stringResource(R.string.tab_plans),
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium,
                 letterSpacing = (-0.04).sp,
                 lineHeight = 38.sp,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(top = 16.dp, start = 24.dp, end = 24.dp, bottom = 8.dp),
+                modifier = Modifier.padding(top = WpSpacing.lg, start = WpSpacing.xxl, end = WpSpacing.xxl, bottom = WpSpacing.sm),
             )
         }
     }
@@ -102,12 +102,12 @@ private fun PlansList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            top = 56.dp + 16.dp,
+            top = 56.dp + WpSpacing.lg,
             bottom = 100.dp,
-            start = 20.dp,
-            end = 20.dp,
+            start = WpSpacing.xl,
+            end = WpSpacing.xl,
         ),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(WpSpacing.lg),
     ) {
         itemsIndexed(
             plansWithStats,
@@ -127,7 +127,7 @@ private fun PlansList(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(WpRadius.md))
                         .clickable(onClick = onToggleArchivedSection)
-                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                        .padding(vertical = WpSpacing.md, horizontal = WpSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -165,12 +165,12 @@ private fun PlansList(
 @Composable
 private fun EmptyPlansState(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().padding(WpSpacing.xxl),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(WpSpacing.sm),
         ) {
             Text(
                 text = stringResource(R.string.plan_list_empty_title),

@@ -1,5 +1,6 @@
 package com.wakeplan.app.ui.template
 
+import com.wakeplan.app.ui.common.WpSpacing
 import com.wakeplan.app.ui.common.WpRadius
 
 
@@ -75,19 +76,19 @@ fun TemplateListScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 8.dp,
-                start = 16.dp,
-                end = 16.dp,
+                top = padding.calculateTopPadding() + WpSpacing.sm,
+                bottom = padding.calculateBottomPadding() + WpSpacing.sm,
+                start = WpSpacing.lg,
+                end = WpSpacing.lg,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(WpSpacing.md),
         ) {
             item {
                 Text(
                     text = stringResource(R.string.tpl_list_dev_hint_runtime),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 4.dp),
+                    modifier = Modifier.padding(vertical = WpSpacing.xs),
                 )
             }
             items(templates, key = { it.id }) { tpl ->
@@ -119,7 +120,7 @@ private fun TemplateCard(
             .clickable(onClick = onClick),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(WpSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(

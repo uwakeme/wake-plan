@@ -1,5 +1,6 @@
 package com.wakeplan.app.ui.focus
 
+import com.wakeplan.app.ui.common.WpSpacing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -100,7 +101,7 @@ fun FocusScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = WpSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onExit) {
@@ -112,8 +113,7 @@ fun FocusScreen(
             }
             Text(
                 text = stringResource(R.string.focus_screen_title),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
         }
@@ -128,7 +128,7 @@ fun FocusScreen(
             }
         } else if (t == null) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(24.dp),
+                modifier = Modifier.fillMaxSize().padding(WpSpacing.xxl),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -192,7 +192,7 @@ private fun ActiveFocusContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp),
+            .padding(horizontal = WpSpacing.xxxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(8.dp))
@@ -203,7 +203,7 @@ private fun ActiveFocusContent(
                 FocusPhase.SHORT_BREAK -> stringResource(R.string.focus_phase_short_break)
                 FocusPhase.LONG_BREAK -> stringResource(R.string.focus_phase_long_break)
             },
-            fontSize = 15.sp,
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.tertiary,
         )
@@ -219,7 +219,7 @@ private fun ActiveFocusContent(
         Spacer(Modifier.height(20.dp))
 
         // 轮次点：本场已完成的专注轮（对 roundsBeforeLongBreak 取模显示当前周期）
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WpSpacing.sm)) {
             val cycle = state.completedFocusRounds % state.config.roundsBeforeLongBreak
             repeat(state.config.roundsBeforeLongBreak) { i ->
                 Box(
@@ -238,16 +238,16 @@ private fun ActiveFocusContent(
         }
         Text(
             text = stringResource(R.string.focus_round_count, state.completedFocusRounds),
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.tertiary,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = WpSpacing.sm),
         )
 
         Spacer(Modifier.height(16.dp))
 
         Text(
             text = state.taskTitle,
-            fontSize = 20.sp,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -269,7 +269,7 @@ private fun ActiveFocusContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 32.dp),
+                .padding(bottom = WpSpacing.xxxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (state.phase == FocusPhase.FOCUS) {
@@ -351,8 +351,7 @@ private fun TimerRing(
         }
         Text(
             text = remainingText,
-            fontSize = 44.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineLarge,
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onBackground,
         )
@@ -370,14 +369,13 @@ private fun IdleFocusContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp),
+            .padding(horizontal = WpSpacing.xxxl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(48.dp))
         Text(
             text = taskTitle,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onBackground,
         )
@@ -399,7 +397,7 @@ private fun IdleFocusContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(bottom = WpSpacing.md),
             )
         }
         if (busyWithOther) {
@@ -408,7 +406,7 @@ private fun IdleFocusContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(bottom = WpSpacing.md),
             )
         }
         Button(
@@ -421,7 +419,7 @@ private fun IdleFocusContent(
         ) {
             Text(
                 text = stringResource(R.string.focus_start),
-                fontSize = 15.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
         }

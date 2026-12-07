@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wakeplan.app.R
+import com.wakeplan.app.ui.common.WpSpacing
 import com.wakeplan.app.ui.common.TimeFormat
 import com.wakeplan.app.domain.model.RepeatRule
 import com.wakeplan.app.domain.model.Task
@@ -101,7 +102,7 @@ fun PlanDetailScreen(
             when (planLoadState) {
                 PlanDetailViewModel.PlanLoadState.MISSING -> Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.padding(WpSpacing.xxl),
                 ) {
                     Text(
                         stringResource(R.string.common_not_found),
@@ -129,10 +130,10 @@ fun PlanDetailScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = 12.dp,
-                bottom = 24.dp,
-                start = 20.dp,
-                end = 20.dp,
+                top = WpSpacing.md,
+                bottom = WpSpacing.xxl,
+                start = WpSpacing.xl,
+                end = WpSpacing.xl,
             ),
         ) {
             item("nav_bar") {
@@ -286,10 +287,7 @@ private fun DetailNavBar(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = planTitle,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
-                ),
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
@@ -370,9 +368,9 @@ private fun PlanBadge(label: String, color: Color) {
         modifier = Modifier
             .clip(RoundedCornerShape(WpRadius.full))
             .background(color.copy(alpha = 0.15f))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = WpSpacing.md, vertical = WpSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(WpSpacing.sm),
     ) {
         Box(
             modifier = Modifier
@@ -382,10 +380,7 @@ private fun PlanBadge(label: String, color: Color) {
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-            ),
+            style = MaterialTheme.typography.bodyMedium,
             color = color,
         )
     }
@@ -399,7 +394,7 @@ private fun StatsBar(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(WpSpacing.sm),
     ) {
         StatCard(
             value = todayCompleted.toString(),
@@ -435,27 +430,19 @@ private fun StatCard(
         ),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(WpSpacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                ),
+                style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = label.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.5.sp,
-                ),
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.tertiary,
                 textAlign = TextAlign.Center,
             )
@@ -467,13 +454,9 @@ private fun StatCard(
 private fun SectionTitle(text: String) {
     Text(
         text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
-        ),
+        style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.tertiary,
-        modifier = Modifier.padding(top = 20.dp, bottom = 10.dp, start = 14.dp, end = 14.dp),
+        modifier = Modifier.padding(top = WpSpacing.xl, bottom = WpSpacing.md, start = WpSpacing.lg, end = WpSpacing.lg),
     )
 }
 
@@ -500,7 +483,7 @@ private fun PlanTaskItem(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(WpSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TimeBlock(
@@ -525,15 +508,11 @@ private fun PlanTaskItem(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(WpSpacing.sm),
                 ) {
                     Text(
                         text = task.title,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-                        ),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f, fill = false),
                         maxLines = 1,
@@ -550,14 +529,11 @@ private fun PlanTaskItem(
                         modifier = Modifier
                             .clip(RoundedCornerShape(WpRadius.full))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                            .padding(horizontal = WpSpacing.sm, vertical = WpSpacing.xxs),
                     ) {
                         Text(
                             text = repeatLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium,
-                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.tertiary,
                         )
                     }
@@ -576,10 +552,7 @@ private fun PlanTaskItem(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = stringResource(R.string.plan_detail_conflict, conflictMinutes),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium,
-                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
@@ -610,21 +583,13 @@ private fun TimeBlock(
     ) {
         Text(
             text = TimeFormat.minutesOfDay(startMinutes),
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-            ),
+            style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace),
             color = MaterialTheme.colorScheme.onSurface,
         )
         DashedVerticalDivider()
         Text(
             text = TimeFormat.minutesOfDay(endMinutes) + if (endMinutes >= 1440) " +1" else "",
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                fontFamily = FontFamily.Monospace,
-            ),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             color = MaterialTheme.colorScheme.tertiary,
         )
     }
@@ -651,9 +616,9 @@ private fun LockBadge(accent: Color) {
         modifier = Modifier
             .clip(RoundedCornerShape(WpRadius.sm))
             .background(accent.copy(alpha = 0.12f))
-            .padding(horizontal = 5.dp, vertical = 2.dp),
+            .padding(horizontal = WpSpacing.xs, vertical = WpSpacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(WpSpacing.xxs),
     ) {
         Icon(
             Icons.Outlined.Lock,
@@ -663,10 +628,7 @@ private fun LockBadge(accent: Color) {
         )
         Text(
             text = stringResource(R.string.common_pinned),
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-            ),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = accent,
         )
     }
@@ -688,7 +650,7 @@ private fun AddTaskButton(onClick: () -> Unit) {
                 cornerRadius = WpRadius.xl,
             )
             .clickable(onClick = onClick)
-            .padding(18.dp),
+            .padding(WpSpacing.xl),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -704,10 +666,7 @@ private fun AddTaskButton(onClick: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.plan_detail_add_task),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
+                style = MaterialTheme.typography.bodyMedium,
                 color = primaryColor,
             )
         }
@@ -751,7 +710,7 @@ private fun EmptyTaskState() {
             text = stringResource(R.string.plan_detail_no_tasks),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.padding(WpSpacing.xxl),
             textAlign = TextAlign.Center,
         )
     }
