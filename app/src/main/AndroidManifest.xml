@@ -30,6 +30,7 @@
         <!-- singleTop：通知 / widget 的 PendingIntent 走 onNewIntent 复用实例，
              不销毁重建（v0.4.1 前没设，CLEAR_TOP 会把导航栈整个打掉） -->
         <activity
+            android:windowSoftInputMode="adjustResize"
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"

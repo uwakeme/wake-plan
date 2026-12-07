@@ -1,5 +1,10 @@
 package com.wakeplan.app.ui.nav
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -7,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -18,6 +24,7 @@ import androidx.navigation.navArgument
 import com.wakeplan.app.ui.common.BottomTabItem
 import com.wakeplan.app.ui.common.NavEventBus
 import com.wakeplan.app.ui.common.WakePlanBottomBar
+import com.wakeplan.app.ui.common.WpMotion
 import com.wakeplan.app.ui.plan.CreatePlanScreen
 import com.wakeplan.app.ui.plan.CreatePlanViewModel
 import com.wakeplan.app.ui.plan.PlanDetailScreen
@@ -133,29 +140,59 @@ private fun AppNavGraph(
         modifier = Modifier.padding(innerPadding),
     ) {
         // Top-level tabs
-        composable(BottomTab.Today.route) {
+        composable(
+            route = BottomTab.Today.route,
+            enterTransition = { tabIn() },
+            exitTransition = { tabOut() },
+            popEnterTransition = { tabIn() },
+            popExitTransition = { tabOut() },
+        ) {
             TodayScreen(
                 onOpenFocus = { completionId -> navController.navigate(Route.focus(completionId)) },
                 onCreatePlan = { navController.navigate(Route.PlanCreate) },
             )
         }
-        composable(BottomTab.Plans.route) {
+        composable(
+            route = BottomTab.Plans.route,
+            enterTransition = { tabIn() },
+            exitTransition = { tabOut() },
+            popEnterTransition = { tabIn() },
+            popExitTransition = { tabOut() },
+        ) {
             PlanListScreen(
                 onCreatePlan = { navController.navigate(Route.PlanCreate) },
                 onPlanClick = { plan -> navController.navigate(Route.planDetail(plan.id)) },
             )
         }
-        composable(BottomTab.Stats.route) {
+        composable(
+            route = BottomTab.Stats.route,
+            enterTransition = { tabIn() },
+            exitTransition = { tabOut() },
+            popEnterTransition = { tabIn() },
+            popExitTransition = { tabOut() },
+        ) {
             StatsScreen()
         }
-        composable(BottomTab.Settings.route) {
+        composable(
+            route = BottomTab.Settings.route,
+            enterTransition = { tabIn() },
+            exitTransition = { tabOut() },
+            popEnterTransition = { tabIn() },
+            popExitTransition = { tabOut() },
+        ) {
             SettingsScreen(
                 onTemplatesClick = { navController.navigate(Route.Templates) },
             )
         }
 
         // Plans 子路由
-        composable(Route.PlanCreate) {
+        composable(
+            route = Route.PlanCreate,
+            enterTransition = { pushIn() },
+            exitTransition = { pushOut() },
+            popEnterTransition = { backIn() },
+            popExitTransition = { backOut() },
+        ) {
             CreatePlanScreen(
                 onBack = { navController.popBackStack() },
                 onSaved = { navController.popBackStack() },
@@ -163,6 +200,10 @@ private fun AppNavGraph(
         }
         composable(
             route = Route.PlanDetailPattern,
+            enterTransition = { pushIn() },
+            exitTransition = { pushOut() },
+            popEnterTransition = { backIn() },
+            popExitTransition = { backOut() },
             arguments = listOf(
                 navArgument(PlanDetailViewModel.ARG_PLAN_ID) { type = NavType.StringType },
             ),
@@ -179,6 +220,10 @@ private fun AppNavGraph(
         }
         composable(
             route = Route.PlanEditPattern,
+            enterTransition = { pushIn() },
+            exitTransition = { pushOut() },
+            popEnterTransition = { backIn() },
+            popExitTransition = { backOut() },
             arguments = listOf(
                 navArgument(CreatePlanViewModel.ARG_PLAN_ID) { type = NavType.StringType },
             ),
@@ -190,6 +235,10 @@ private fun AppNavGraph(
         }
         composable(
             route = Route.TaskEditorCreatePattern,
+            enterTransition = { pushIn() },
+            exitTransition = { pushOut() },
+            popEnterTransition = { backIn() },
+            popExitTransition = { backOut() },
             arguments = listOf(
                 navArgument(PlanDetailViewModel.ARG_PLAN_ID) { type = NavType.StringType },
             ),
@@ -201,6 +250,10 @@ private fun AppNavGraph(
         }
         composable(
             route = Route.TaskEditorEditPattern,
+            enterTransition = { pushIn() },
+            exitTransition = { pushOut() },
+            popEnterTransition = { backIn() },
+            popExitTransition = { backOut() },
             arguments = listOf(
                 navArgument(PlanDetailViewModel.ARG_PLAN_ID) { type = NavType.StringType },
                 navArgument(TaskEditorViewModel.ARG_TASK_ID) { type = NavType.StringType },
@@ -215,6 +268,10 @@ private fun AppNavGraph(
         // 专注页（v0.6：Today 任务卡 / 专注通知深链进入）
         composable(
             route = Route.FocusPattern,
+            enterTransition = { pushIn() },
+            exitTransition = { pushOut() },
+            popEnterTransition = { backIn() },
+            popExitTransition = { backOut() },
             arguments = listOf(
                 navArgument(com.wakeplan.app.ui.focus.FocusViewModel.ARG_COMPLETION_ID) {
                     type = NavType.StringType
@@ -225,7 +282,13 @@ private fun AppNavGraph(
         }
 
         // Settings 子路由
-        composable(Route.Templates) {
+        composable(
+            route = Route.Templates,
+            enterTransition = { pushIn() },
+            exitTransition = { pushOut() },
+            popEnterTransition = { backIn() },
+            popExitTransition = { backOut() },
+        ) {
             TemplateListScreen(
                 onBack = { navController.popBackStack() },
                 onTemplateClick = { tpl -> navController.navigate(Route.templateDetail(tpl.id)) },
@@ -233,6 +296,10 @@ private fun AppNavGraph(
         }
         composable(
             route = Route.TemplateDetailPattern,
+            enterTransition = { pushIn() },
+            exitTransition = { pushOut() },
+            popEnterTransition = { backIn() },
+            popExitTransition = { backOut() },
             arguments = listOf(
                 navArgument(TemplateDetailViewModel.ARG_TEMPLATE_ID) { type = NavType.StringType },
             ),
@@ -248,6 +315,30 @@ private fun AppNavGraph(
         }
     }
 }
+
+/**
+ * 【审查修复 v0.6.1】路由转场：
+ * 原先 12 个 composable 全部没写转场参数，走 navigation 默认的 ~700ms 淡入淡出，
+ * 与设计规范的 380ms 页面切换对不上，底栏切 tab 与进二级页都是「硬切 + 慢淡」。
+ * 现在：一级 tab 走淡入淡出（260ms），二级页走左右滑动（260ms）。
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabIn() =
+    fadeIn(animationSpec = tween(WpMotion.NORMAL))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabOut() =
+    fadeOut(animationSpec = tween(WpMotion.NORMAL))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.pushIn() =
+    slideIntoContainer(SlideDirection.Left, animationSpec = tween(WpMotion.NORMAL))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.pushOut() =
+    slideOutOfContainer(SlideDirection.Left, animationSpec = tween(WpMotion.NORMAL))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.backIn() =
+    slideIntoContainer(SlideDirection.Right, animationSpec = tween(WpMotion.NORMAL))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.backOut() =
+    slideOutOfContainer(SlideDirection.Right, animationSpec = tween(WpMotion.NORMAL))
 
 /** 集中管理所有路由常量 */
 object Route {

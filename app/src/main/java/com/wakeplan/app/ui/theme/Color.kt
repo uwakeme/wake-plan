@@ -8,12 +8,6 @@ import androidx.compose.ui.graphics.Color
  * 不要直接用这里的常量，业务层用 MaterialTheme.colorScheme.xxx
  */
 
-// ===== PLAN COLORS (base) =====
-val PlanFitness = Color(0xFFE87B9B)
-val PlanStudy = Color(0xFF5B9BD5)
-val PlanWriting = Color(0xFF5DB88A)
-val PlanSideProject = Color(0xFFB07FE8)
-
 // ===== DARK =====
 val WpPrimaryDark = Color(0xFFF0B44A)
 val WpPrimaryHoverDark = Color(0xFFD4962E)
@@ -27,7 +21,10 @@ val WpBgInputDark = Color(0xFF0F1626)
 
 val WpTextPrimaryDark = Color(0xFFF0F2F8)
 val WpTextSecondaryDark = Color(0xFF8492AD)
-val WpTextTertiaryDark = Color(0xFF4F5E78)
+// 【审查修复】原先 #4F5E78 在背景上只有 2.94:1、卡片上 2.54:1（AA 正文要 4.5:1），
+// 而它被当正文色用（底栏未选中标签、12sp 日期行、卡片计划名、时间线刻度）。
+// 现在提到 5.39:1 / 4.65:1。
+val WpTextTertiaryDark = Color(0xFF7A88A2)
 val WpTextInverseDark = Color(0xFF090E1A)
 
 val WpBorderDark = Color(0x148492AD)
@@ -35,11 +32,8 @@ val WpBorderStrongDark = Color(0x2E8492AD)
 val WpBorderSubtleDark = Color(0x0A8492AD)
 
 val WpSuccessDark = Color(0xFF5DB88A)
-val WpWarningDark = Color(0xFFF0B44A)
 val WpErrorDark = Color(0xFFE85C5C)
 val WpInfoDark = Color(0xFF4A90D9)
 
-val PlanFitnessDark = Color(0xFFF29AB3)
-val PlanStudyDark = Color(0xFF7EB3E6)
-val PlanWritingDark = Color(0xFF7ED0A6)
+// 【审查修复】原先这组常量全仓库零引用，且 PlanWriting 与 WpSuccessDark 同值撞车 —— 已删
 val PlanSideProjectDark = Color(0xFFCAA0F2)

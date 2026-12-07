@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +58,9 @@ fun TemplateListScreen(
     val templates by viewModel.templates.collectAsStateWithLifecycle()
 
     Scaffold(
+        // 【审查修复】状态栏 inset 由外层 Scaffold 处理过了（AppNavHost 的 innerPadding），
+        // 这里再算一次会让顶栏比一级页低一整个状态栏高度。
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tpl_list_title)) },
@@ -100,7 +104,8 @@ private fun TemplateCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(WpRadius.xxl),
+        // 【审查修复】卡片统一 16dp（28dp 不在规范 radius 表里）
+        shape = RoundedCornerShape(WpRadius.lg),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
@@ -109,7 +114,8 @@ private fun TemplateCard(
         shadowElevation = 1.dp,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            // 【审查修复】原先这里又 clip 了一次 16dp，与 Surface 的 shape 不一致，
+            // 描边在四角被裁出缺口 —— 删掉多余的 clip
             .clickable(onClick = onClick),
     ) {
         Row(

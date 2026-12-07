@@ -1,6 +1,7 @@
 package com.wakeplan.app.ui.today
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -47,11 +49,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,9 +87,11 @@ import com.wakeplan.app.domain.model.TaskStatus
 import com.wakeplan.app.domain.usecase.TaskConflict
 import com.wakeplan.app.ui.common.HighlightBus
 import com.wakeplan.app.ui.common.WpAnimateInContainer
+import com.wakeplan.app.ui.common.WpMotion
 import com.wakeplan.app.ui.common.WpAddFab
 import com.wakeplan.app.ui.common.WpRadius
 import com.wakeplan.app.ui.common.parseHexColor
+import com.wakeplan.app.ui.common.parseHexColorOrDefault
 import com.wakeplan.app.ui.theme.WpSuccessDark
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -206,6 +210,7 @@ fun TodayScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TodayContent(
     state: TodayUiState,
@@ -243,7 +248,7 @@ private fun TodayContent(
         if (inProgressOrCurrent.isNotEmpty()) {
             keys += "section-in-progress"
             inProgressOrCurrent.forEach { item ->
-                val key = "task-ip-${item.completion.id}"
+                val key = "task-${item.completion.id}"
                 if (item.completion.taskId == targetId) targetKey = key
                 keys += key
             }
@@ -251,7 +256,7 @@ private fun TodayContent(
         if (pendingTasks.isNotEmpty()) {
             keys += "section-upcoming"
             pendingTasks.forEach { item ->
-                val key = "task-pending-${item.completion.id}"
+                val key = "task-${item.completion.id}"
                 if (item.completion.taskId == targetId) targetKey = key
                 keys += key
             }
@@ -259,7 +264,7 @@ private fun TodayContent(
         if (completedTasks.isNotEmpty()) {
             keys += "section-completed"
             completedTasks.forEach { item ->
-                val key = "task-done-${item.completion.id}"
+                val key = "task-${item.completion.id}"
                 if (item.completion.taskId == targetId) targetKey = key
                 keys += key
             }
@@ -327,14 +332,14 @@ private fun TodayContent(
                 Spacer(Modifier.height(24.dp))
                 SectionHeader(title = stringResource(R.string.today_section_in_progress))
             }
-            itemsIndexed(inProgressOrCurrent, key = { _, item -> "task-ip-${item.completion.id}" }) { index, item ->
+            itemsIndexed(inProgressOrCurrent, key = { _, item -> "task-${item.completion.id}" }) { index, item ->
                 // 按 task 匹配冲突——之前按 plan 匹配，同计划其他任务的冲突
                 // 也会挂到这张卡上
                 val taskConflicts = state.conflicts.filter { c ->
                     c.taskA.taskId == item.completion.taskId || c.taskB.taskId == item.completion.taskId
                 }
                 Spacer(Modifier.height(if (index == 0) 12.dp else 0.dp))
-                Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                Box(modifier = Modifier.padding(horizontal = 20.dp).animateItem()) {
                     WpAnimateInContainer(index = index) {
                         TodayTaskCard(
                             item = item,
@@ -358,12 +363,12 @@ private fun TodayContent(
                 Spacer(Modifier.height(24.dp))
                 SectionHeader(title = stringResource(R.string.today_section_upcoming))
             }
-            itemsIndexed(pendingTasks, key = { _, item -> "task-pending-${item.completion.id}" }) { index, item ->
+            itemsIndexed(pendingTasks, key = { _, item -> "task-${item.completion.id}" }) { index, item ->
                 val taskConflicts = state.conflicts.filter { c ->
                     c.taskA.taskId == item.completion.taskId || c.taskB.taskId == item.completion.taskId
                 }
                 Spacer(Modifier.height(if (index == 0) 12.dp else 0.dp))
-                Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                Box(modifier = Modifier.padding(horizontal = 20.dp).animateItem()) {
                     WpAnimateInContainer(index = index + inProgressOrCurrent.size) {
                         TodayTaskCard(
                             item = item,
@@ -387,9 +392,9 @@ private fun TodayContent(
                 Spacer(Modifier.height(24.dp))
                 SectionHeader(title = stringResource(R.string.today_section_completed))
             }
-            itemsIndexed(completedTasks, key = { _, item -> "task-done-${item.completion.id}" }) { index, item ->
+            itemsIndexed(completedTasks, key = { _, item -> "task-${item.completion.id}" }) { index, item ->
                 Spacer(Modifier.height(if (index == 0) 12.dp else 0.dp))
-                Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                Box(modifier = Modifier.padding(horizontal = 20.dp).animateItem()) {
                     TodayTaskCard(
                         item = item,
                         conflicts = emptyList(),
@@ -523,11 +528,11 @@ private fun NowCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(WpRadius.hero))
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(WpRadius.hero),
             )
             .background(
                 brush = Brush.linearGradient(
@@ -560,7 +565,10 @@ private fun NowCard(
         ) {
             if (currentTask != null && isViewingToday) {
                 val isInProgress = currentTask.completion.status == TaskStatus.IN_PROGRESS
-                val planColor = parseHexColor(currentTask.plan.colorHex)
+                val planColor = parseHexColorOrDefault(
+                    currentTask.plan.colorHex,
+                    MaterialTheme.colorScheme.primary,
+                )
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -671,9 +679,15 @@ private fun NowCard(
                         .clip(RoundedCornerShape(3.dp))
                         .background(Color.White.copy(alpha = 0.08f)),
                 ) {
+                    // 【审查修复】进度条按设计稿用 680ms 动画过渡（原先每分钟直接跳一格）
+                    val animatedProgress by animateFloatAsState(
+                        targetValue = progress.coerceIn(0f, 1f),
+                        animationSpec = tween(WpMotion.FILL_WIDTH_SPRING),
+                        label = "nowCardProgress",
+                    )
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(progress.coerceIn(0f, 1f))
+                            .fillMaxWidth(animatedProgress)
                             .height(6.dp)
                             .clip(RoundedCornerShape(3.dp))
                             .background(
@@ -728,7 +742,7 @@ private fun NowCard(
                             Icon(
                                 imageVector = actionIcon,
                                 contentDescription = null,
-                                tint = Color(0xFF090E1A),
+                                tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(16.dp),
                             )
                             Spacer(Modifier.width(6.dp))
@@ -736,7 +750,7 @@ private fun NowCard(
                                 text = actionLabel,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF090E1A),
+                                color = MaterialTheme.colorScheme.onPrimary,
                             )
                         }
                     }
@@ -805,9 +819,12 @@ private fun TodayTimeLine(
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
     )
-    val nowLineColor = Color(0xFFE85B56)
+    // 【审查修复】同一屏里原来有两种红（主题 error #E85C5C 与硬编码 #E85B56）→ 统一走 colorScheme
+    val nowLineColor = MaterialTheme.colorScheme.error
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
     val onTrackColor = Color.White
+    // 计划色非法时的兜底色（绘制 lambda 不是 @Composable，颜色必须在组合期取好）
+    val fallbackPlanColor = MaterialTheme.colorScheme.primary
 
     val hourAxisHeight = 20.dp
     val axisToTrackGap = 6.dp
@@ -993,7 +1010,10 @@ private fun TodayTimeLine(
                             timelineBlocks.forEach { block ->
                                 val c = block.completion
                                 val plan = plansById[c.planId] ?: return@forEach
-                                val planColor = parseHexColor(plan.colorHex)
+                                val planColor = parseHexColorOrDefault(
+                                    plan.colorHex,
+                                    fallbackPlanColor,
+                                )
 
                                 // 跨日的 completion：plannedEnd 落到 date+1（如 23:00→次日 01:00）
                                 // 这种任务"实际还在今天"，仍然在今天时间线画；plannedEnd 跨到 date+2
@@ -1140,16 +1160,16 @@ private fun TodayTaskCard(
     }
 
     val statusDotColor = when {
-        isInProgress -> Color(0xFFE85B56)
+        isInProgress -> MaterialTheme.colorScheme.error
         isPending -> planColor
         else -> MaterialTheme.colorScheme.tertiary
     }
     val timeTextColor = when {
-        isInProgress -> Color(0xFFE85B56)
+        isInProgress -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val borderColor = when {
-        isInProgress -> Color(0xFFE85B56).copy(alpha = 0.2f)
+        isInProgress -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
         highlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
         else -> MaterialTheme.colorScheme.outlineVariant
     }
@@ -1158,7 +1178,7 @@ private fun TodayTaskCard(
     val bgBrush = when {
         isInProgress -> Brush.linearGradient(
             colors = listOf(
-                Color(0xFFE85B56).copy(alpha = 0.08f),
+                MaterialTheme.colorScheme.error.copy(alpha = 0.08f),
                 MaterialTheme.colorScheme.surface,
             )
         )
@@ -1235,7 +1255,8 @@ private fun TodayTaskCard(
                     // v0.6 专注入口：从这张卡直接进番茄钟
                     Surface(
                         onClick = onOpenFocus,
-                        modifier = Modifier.size(36.dp),
+                        // 【审查修复】点击区补到 48dp（视觉仍是 36dp）
+                        modifier = Modifier.minimumInteractiveComponentSize().size(36.dp),
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceVariant,
                     ) {
@@ -1253,7 +1274,7 @@ private fun TodayTaskCard(
                     TaskStatus.PENDING -> {
                         Surface(
                             onClick = onStart,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.minimumInteractiveComponentSize().size(36.dp),
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primary,
                         ) {
@@ -1261,7 +1282,7 @@ private fun TodayTaskCard(
                                 Icon(
                                     imageVector = Icons.Outlined.PlayArrow,
                                     contentDescription = stringResource(R.string.today_cd_start),
-                                    tint = Color(0xFF090E1A),
+                                    tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -1270,7 +1291,7 @@ private fun TodayTaskCard(
                     TaskStatus.IN_PROGRESS -> {
                         Surface(
                             onClick = onComplete,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.minimumInteractiveComponentSize().size(36.dp),
                             shape = CircleShape,
                             color = WpSuccessDark,
                         ) {
@@ -1278,7 +1299,7 @@ private fun TodayTaskCard(
                                 Icon(
                                     imageVector = Icons.Outlined.Check,
                                     contentDescription = stringResource(R.string.today_btn_complete),
-                                    tint = Color(0xFF090E1A),
+                                    tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -1397,8 +1418,11 @@ private fun EmptyTodayState(
 
 /** 日期 pattern 走 strings 资源（zh "M月d日" / en "MMM d"），跟随 App 语言 */
 @Composable
-private fun dateFmt(): DateTimeFormatter =
-    DateTimeFormatter.ofPattern(stringResource(R.string.date_pattern_md))
+private fun dateFmt(): DateTimeFormatter {
+    // 【审查修复】每次调用都新建 DateTimeFormatter（Today 屏每分钟重组一次）→ 缓存
+    val pattern = stringResource(R.string.date_pattern_md)
+    return remember(pattern) { DateTimeFormatter.ofPattern(pattern) }
+}
 
 /**
  * 暗色主题下的 Snackbar：保持与卡片一致的圆角、深色背景、primary 色的 action 文字。

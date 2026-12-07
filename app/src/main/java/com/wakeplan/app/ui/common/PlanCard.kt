@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,13 +64,16 @@ fun PlanCard(
         PlanStatus.SCHEDULED -> stringResource(R.string.plan_card_status_scheduled)
         PlanStatus.IDLE -> stringResource(R.string.plan_card_status_idle)
     }
+    // 【审查修复】原先「活跃」和「已排期」两个徽章同色，只靠文字区分 → 用不同强调色
     val statusColor = when (data.status) {
         PlanStatus.ACTIVE -> WpSuccessDark
-        PlanStatus.SCHEDULED -> WpSuccessDark
+        PlanStatus.SCHEDULED -> MaterialTheme.colorScheme.primary
         PlanStatus.IDLE -> MaterialTheme.colorScheme.tertiary
     }
 
-    var visible by remember { mutableStateOf(false) }
+    // 【审查修复】用 rememberSaveable：列表滚出视口再滚回来不应重播入场动画
+    // （与 WpAnimateInContainer 的口径一致 —— 此前只有容器修了，PlanCard 没跟上）。
+    var visible by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(index * 80L)
         visible = true
@@ -85,7 +89,8 @@ fun PlanCard(
         modifier = modifier,
     ) {
         Surface(
-            shape = RoundedCornerShape(WpRadius.xxl),
+            // 【审查修复】28dp 不在设计规范的 radius 表里；卡片统一 16dp
+            shape = RoundedCornerShape(WpRadius.lg),
             color = MaterialTheme.colorScheme.surface,
             border = androidx.compose.foundation.BorderStroke(
                 width = 1.dp,

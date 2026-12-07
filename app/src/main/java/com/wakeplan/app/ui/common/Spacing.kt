@@ -36,6 +36,7 @@ object WpRadius {
     val md: Dp = 12.dp
     val lg: Dp = 16.dp
     val xl: Dp = 22.dp
-    val xxl: Dp = 28.dp       // PlanCard 视觉刷新用的"bold" 圆角
+    val xxl: Dp = 28.dp       // 大圆角（sheet / 强调块）
+    val hero: Dp = 28.dp      // 【审查修复】只给「现在」这张主卡用（原散落 28.dp）
     val full: Dp = 9999.dp     // pill / 圆形
 }

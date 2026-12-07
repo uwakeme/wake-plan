@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -79,7 +81,12 @@ fun BrandedSplash(onFinished: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .graphicsLayer { alpha = 1f - exit.value },
+            .graphicsLayer { alpha = 1f - exit.value }
+            // 【审查修复】点按可跳过，同时挡住底层的「盲点」——
+            // 原先 overlay 没有 pointerInput，用户可能在动画期间点到看不见的按钮
+            .pointerInput(onFinished) {
+                detectTapGestures { onFinished() }
+            },
         contentAlignment = Alignment.Center,
     ) {
         // 日出徽标：居中；progress 0→1 时整体上移 LOGO_LIFT_DP（首帧 y=0，与系统 splash 同位）
@@ -164,8 +171,8 @@ private const val LOGO_MOVE_MS = 480
 /** 标题淡入斜率：标题 alpha 取 progress 乘该值（截顶到 1），让文字早于位移到位 */
 private const val TITLE_ALPHA_LEAD = 1.6f
 
-/** 标题显示后的停留时长 */
-private const val STAY_VISIBLE_MS = 550L
+/** 标题显示后的停留时长 —— 【审查修复】550ms → 250ms（1.33s 的启动动画偏长） */
+private const val STAY_VISIBLE_MS = 250L
 
 /** 整层淡出时长 */
 private const val EXIT_FADE_MS = 300

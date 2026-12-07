@@ -764,7 +764,7 @@ fun SettingsScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
-        // 布局自己处理系统 insets（44dp 状态栏 spacer），Scaffold 侧置零
+        // 【审查修复】状态栏占位改用系统 inset（commit db58e8a），44dp spacer 已删除，Scaffold 侧置零
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
         LazyColumn(

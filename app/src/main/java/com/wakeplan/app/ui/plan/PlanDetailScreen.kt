@@ -36,6 +36,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -71,6 +72,7 @@ import com.wakeplan.app.R
 import com.wakeplan.app.ui.common.TimeFormat
 import com.wakeplan.app.domain.model.RepeatRule
 import com.wakeplan.app.domain.model.Task
+import com.wakeplan.app.domain.model.TaskStatus
 import com.wakeplan.app.ui.common.WpAnimateInContainer
 import com.wakeplan.app.ui.common.WpRadius
 import com.wakeplan.app.ui.common.parseHexColor
@@ -88,7 +90,9 @@ fun PlanDetailScreen(
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val todayConflicts by viewModel.todayConflicts.collectAsStateWithLifecycle()
+    val todayTaskStatuses by viewModel.todayTaskStatuses.collectAsStateWithLifecycle()
     var showDeletePlanDialog by remember { mutableStateOf(false) }
+    var showArchiveDialog by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
 
     val currentPlan = plan
@@ -150,7 +154,11 @@ fun PlanDetailScreen(
                     },
                     onToggleArchive = {
                         showMenu = false
-                        viewModel.setArchived(!currentPlan.archived, onDone = onBack)
+                        if (currentPlan.archived) {
+                            viewModel.setArchived(false, onDone = onBack)
+                        } else {
+                            showArchiveDialog = true
+                        }
                     },
                     isArchived = currentPlan.archived,
                 )
@@ -189,6 +197,7 @@ fun PlanDetailScreen(
                             accent = planColor,
                             onClick = { onTaskClick(task.id) },
                             conflictMinutes = todayConflicts[task.id]?.overlapMinutes,
+                            isCompleted = todayTaskStatuses[task.id] == TaskStatus.COMPLETED,
                         )
                     }
                 }
@@ -216,6 +225,24 @@ fun PlanDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDeletePlanDialog = false }) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
+    }
+    if (showArchiveDialog) {
+        AlertDialog(
+            onDismissRequest = { showArchiveDialog = false },
+            title = { Text(stringResource(R.string.plan_archive_dialog_title)) },
+            text = { Text(stringResource(R.string.plan_archive_dialog_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showArchiveDialog = false
+                        viewModel.setArchived(true, onDone = onBack)
+                    }
+                ) { Text(stringResource(R.string.plan_archive)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showArchiveDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }
@@ -325,6 +352,8 @@ private fun NavCircleButton(
 ) {
     Box(
         modifier = Modifier
+            // 【审查修复】点击区补到 48dp（视觉仍是 40dp）
+            .minimumInteractiveComponentSize()
             .size(40.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -454,8 +483,8 @@ private fun PlanTaskItem(
     accent: Color,
     onClick: () -> Unit,
     conflictMinutes: Int? = null,
+    isCompleted: Boolean = false,
 ) {
-    val isCompleted = false
     val completedAlpha = if (isCompleted) 0.5f else 1f
 
     Surface(
