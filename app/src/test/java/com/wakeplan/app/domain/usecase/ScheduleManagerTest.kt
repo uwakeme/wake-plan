@@ -93,9 +93,20 @@ class ScheduleManagerTest {
     }
 
     @Test
-    fun `triggerAt 超过 now+24h 跳过（明天再 schedule）`() {
-        // now = 16:00；任务在 明天 20:00 (28h 后) → triggerAt = 明天 19:55 > now+24h
+    fun `triggerAt 在 now+48h 内就调度（明天的任务现在挂上）`() {
+        // 【审查修复】原先 24h 上限会让「明天的任务」永远排不上 ——
+        // 而 refresh 现在预建明天实例并预挂闹钟，窗口放宽到 48h。
+        // now = 16:00；任务在 明天 20:00 (28h 后) → triggerAt = 明天 19:55 < now+48h
         val c = completion("c-1", "t-1", date.plusDays(1).atTime(20, 0), date.plusDays(1).atTime(20, 30))
+        val plan = scheduleManager(listOf(c), listOf(task("t-1")), now, 5)
+        assertEquals(1, plan.startingTriggers.size)
+        assertEquals(date.plusDays(1).atTime(19, 55), plan.startingTriggers.single().triggerAt)
+    }
+
+    @Test
+    fun `triggerAt 超过 now+48h 跳过（后天再 schedule）`() {
+        // now = 16:00；任务在 3 天后 20:00 → triggerAt 超过 48h
+        val c = completion("c-1", "t-1", date.plusDays(3).atTime(20, 0), date.plusDays(3).atTime(20, 30))
         val plan = scheduleManager(listOf(c), listOf(task("t-1")), now, 5)
         assertTrue(plan.startingTriggers.isEmpty())
     }

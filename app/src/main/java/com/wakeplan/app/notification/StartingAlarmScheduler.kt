@@ -28,11 +28,19 @@ class StartingAlarmScheduler @Inject constructor(
     private val alarmManager: AlarmManager? = context.getSystemService()
 
     /**
+     * 【审查修复 v0.6.1】调度是「快照 → 全量取消 → replaceAll → 逐条注册」四步，
+     * 跨步不是原子的；而 refresh 有多个并发入口（进屏 / 打卡 / 撤销 / 导入 / 开机），
+     * 交错执行会留下「AlarmManager 里有、注册表里没有」的孤儿闹钟 ——
+     * 注册表是唯一取消依据，之后再也清不掉。整个复合操作加锁。
+     */
+    private val lock = Any()
+
+    /**
      * 调度所有 starting trigger
      * 先全量取消本进程挂过的闹钟再挂新的——偏好关闭 / 计划变化后旧闹钟不会残留
      */
-    fun scheduleAll(plan: SchedulePlan) {
-        val mgr = alarmManager ?: return
+    fun scheduleAll(plan: SchedulePlan) = synchronized(lock) {
+        val mgr = alarmManager ?: return@synchronized
         // 先反注册本进程此前挂过的闹钟（偏好关闭 / 计划变化后旧闹钟不残留），
         // 再整批登记新的 requestCode——一次落盘，避免每条 trigger 一次同步写。
         // 顺序上先写注册表再挂闹钟：进程若中途退出，注册表仍覆盖已挂的闹钟，
@@ -64,7 +72,7 @@ class StartingAlarmScheduler @Inject constructor(
     }
 
     /** 取消某个 completion 的 starting alarm（用户点了"开始" / "跳过" / 任务已 COMPLETED） */
-    fun cancelStartingAlarm(completionId: String) {
+    fun cancelStartingAlarm(completionId: String) = synchronized(lock) {
         cancelPendingIntent(requestCodeFor(completionId))
         registry.remove(requestCodeFor(completionId))
     }
@@ -74,7 +82,7 @@ class StartingAlarmScheduler @Inject constructor(
      * v0.4.1 实装：之前是空实现，关闭提醒开关后已挂闹钟照响。
      * 进程重启后从持久化注册表读取 requestCode，仍能精确反注册。
      */
-    fun cancelAllStartingAlarms() {
+    fun cancelAllStartingAlarms() = synchronized(lock) {
         registry.snapshot().forEach { cancelPendingIntent(it) }
         registry.clear()
     }

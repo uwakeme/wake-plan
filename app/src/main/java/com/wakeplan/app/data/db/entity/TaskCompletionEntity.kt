@@ -52,4 +52,13 @@ data class TaskCompletionEntity(
     val status: TaskStatus = TaskStatus.PENDING,
     @ColumnInfo(name = "overrun_minutes") val overrunMinutes: Int = 0,
     @ColumnInfo(name = "affected_tasks") val affectedTasks: List<String> = emptyList(),
+
+    /**
+     * 已发出的超时提醒次数（schema v6）。
+     *
+     * 【审查修复】此前按「已超时分钟数 / 10」推导第几次提醒，而 Worker 周期是 15 分钟，
+     * 导致首条就可能是 (2/3)、第 3 档永不出现。改成记录实际已发次数。
+     */
+    @ColumnInfo(name = "overdue_notified_count", defaultValue = "0")
+    val overdueNotifiedCount: Int = 0,
 )

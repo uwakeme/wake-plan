@@ -86,6 +86,20 @@ interface TaskCompletionDao {
      * 日期范围查询 — Phase 5.2 统计用
      * @return [start, end) 半开区间内所有 completion，按 scheduledDate + plannedStart 升序
      */
+    /**
+     * 统计某计划在日期区间内已完成的任务数 —— 聚合查询。
+     *
+     * 【审查修复】原先 PlanDetailViewModel 每次发射都把「计划创建日 → 今天」的
+     * 全部行读进内存再 count，随时间无界增长。
+     */
+    @Query(
+        """
+        SELECT COUNT(*) FROM task_completions
+        WHERE plan_id = :planId AND status = 'COMPLETED'
+        AND scheduled_date >= :start AND scheduled_date <= :end
+        """
+    )
+    suspend fun countCompletedByPlanAndDateRange(planId: String, start: LocalDate, end: LocalDate): Int
     @Query(
         """
         SELECT * FROM task_completions

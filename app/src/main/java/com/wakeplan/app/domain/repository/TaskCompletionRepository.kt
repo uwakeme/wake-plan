@@ -32,6 +32,12 @@ interface TaskCompletionRepository {
     /** 日期范围一次性查询 — Phase 5.2 统计用 */
     suspend fun getByDateRange(start: LocalDate, end: LocalDate): List<TaskCompletion>
 
+    /**
+     * 区间内已完成数（聚合）—— 统计用。
+     * 【审查修复】避免把「计划创建日 → 今天」的全部行读进内存再过滤。
+     */
+    suspend fun countCompletedByPlanAndDateRange(planId: String, start: LocalDate, end: LocalDate): Int
+
     /** 全量一次性查询 — v0.5 CSV 导出用（与备份导出同假设：数据量 < 1k 行级） */
     suspend fun getAll(): List<TaskCompletion>
 }

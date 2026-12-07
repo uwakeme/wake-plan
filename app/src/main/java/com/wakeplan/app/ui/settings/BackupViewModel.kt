@@ -13,8 +13,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.crypto.AEADBadTagException
 import javax.inject.Inject
 
@@ -27,7 +29,11 @@ class BackupViewModel @Inject constructor(
     private val planRepo: com.wakeplan.app.domain.repository.PlanRepository,
     private val taskRepo: com.wakeplan.app.domain.repository.TaskRepository,
     private val completionRepo: com.wakeplan.app.domain.repository.TaskCompletionRepository,
+    private val scheduleRefresher: com.wakeplan.app.notification.ScheduleRefresher,
+    private val startingAlarmScheduler: com.wakeplan.app.notification.StartingAlarmScheduler,
+    private val clock: java.time.Clock,
     @ApplicationContext private val context: Context,
+    @com.wakeplan.app.di.IoDispatcher private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher,
 ) : ViewModel() {
 
     sealed interface ExportState {
@@ -58,7 +64,11 @@ class BackupViewModel @Inject constructor(
         _exportState.update { ExportState.Running }
         viewModelScope.launch {
             try {
-                val bytes = backupManager.exportToUri(uri, passphrase)
+                // 【审查修复】PBKDF2 60 万次迭代 + 全量 JSON + SAF 写盘必须离开主线程：
+                // 留在主线程会冻结界面，低端机可触发系统 ANR。
+                val bytes = withContext(ioDispatcher) {
+                    backupManager.exportToUri(uri, passphrase)
+                }
                 _exportState.update { ExportState.Success(bytes) }
             } catch (e: Exception) {
                 _exportState.update { ExportState.Error(formatError(e)) }
@@ -74,7 +84,14 @@ class BackupViewModel @Inject constructor(
         _importState.update { ImportState.Running }
         viewModelScope.launch {
             try {
-                val result = backupManager.importFromUri(uri, passphrase)
+                // 【审查修复】解密（同样 60 万次 KDF）+ 64MB 文件读 + JSON 解析都离开主线程
+                val result = withContext(ioDispatcher) {
+                    backupManager.importFromUri(uri, passphrase)
+                }
+                // 【审查修复】导入是完全覆盖：旧 completion 行被换掉，
+                // 但 AlarmManager 里还挂着指向旧 id 的闹钟（响时查不到行 → 静默丢弃），
+                // 新数据一条 starting 闹钟都没有。导入后必须重排。
+                withContext(ioDispatcher) { rescheduleAlarmsAfterImport() }
                 _importState.update { ImportState.Success(result) }
             } catch (e: com.wakeplan.app.data.backup.BackupPassphraseRequiredException) {
                 _importState.update { ImportState.NeedsPassphrase }
@@ -106,22 +123,36 @@ class BackupViewModel @Inject constructor(
         _exportState.update { ExportState.Running }
         viewModelScope.launch {
             try {
-                val completions = completionRepo.getAll()
-                val plans = planRepo.observeAll().first()
-                val tasks = taskRepo.observeAll().first()
+                val completions: List<com.wakeplan.app.domain.model.TaskCompletion>
+                val plans: List<com.wakeplan.app.domain.model.Plan>
+                val tasks: List<com.wakeplan.app.domain.model.Task>
+                withContext(ioDispatcher) {
+                    completions = completionRepo.getAll()
+                    plans = planRepo.observeAll().first()
+                    tasks = taskRepo.observeAll().first()
+                }
                 val headers = listOf(
                     R.string.csv_header_date, R.string.csv_header_plan, R.string.csv_header_task,
                     R.string.csv_header_planned_start, R.string.csv_header_planned_end,
                     R.string.csv_header_actual_start, R.string.csv_header_actual_end,
                     R.string.csv_header_status, R.string.csv_header_overrun,
                 ).map(context::getString)
-                val csv = csvExporter.export(completions, plans, tasks, headers)
-                fileWriter.writeToUri(context, uri, csv)
-                _exportState.update { ExportState.Success(csv.toByteArray(Charsets.UTF_8).size.toLong()) }
+                val csvBytes = withContext(ioDispatcher) {
+                    val csv = csvExporter.export(completions, plans, tasks, headers)
+                    fileWriter.writeToUri(context, uri, csv)
+                    csv.toByteArray(Charsets.UTF_8).size.toLong()
+                }
+                _exportState.update { ExportState.Success(csvBytes) }
             } catch (e: Exception) {
                 _exportState.update { ExportState.Error(formatError(e)) }
             }
         }
+    }
+
+    /** 导入后重排：先清掉指向旧 id 的闹钟，再按新数据重挂 */
+    private suspend fun rescheduleAlarmsAfterImport() {
+        startingAlarmScheduler.cancelAllStartingAlarms()
+        scheduleRefresher.refresh(java.time.LocalDate.now(clock))
     }
 
     fun consumeImportError() {

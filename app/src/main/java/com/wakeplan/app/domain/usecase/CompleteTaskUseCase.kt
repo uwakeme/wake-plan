@@ -60,12 +60,17 @@ class CompleteTaskUseCase @Inject constructor(
     }
 
     /**
-     * 把当天链式延期结果写回 DB（v0.4.1：overrun 真正传导到下游并重排闹钟）。
-     * 计算器幂等，重复调用安全。
+     * 重算并落库某天的链式延期。
+     *
+     * 【审查修复 v0.6.1】对外暴露：撤销「完成」时需要按当前状态重算，
+     * 而不是把该计划所有 PENDING 行重置回定义窗口（那会抹掉其他任务的超时传导，
+     * 且被恢复的 IN_PROGRESS 行保留推过的窗口 → 造出新的时间重叠）。
+     *
+     * @return 是否发生了变化（变化时调用方需要重排闹钟）
      */
-    private suspend fun persistCascade(date: LocalDate) {
+    suspend fun recomputeCascade(date: LocalDate): Boolean {
         val completions = taskCompletionRepository.observeByDate(date).first()
-        if (completions.isEmpty()) return
+        if (completions.isEmpty()) return false
         val tasks = taskRepository.observeAll().first()
         val adjusted = cascadeDelayCalculator(completions, tasks, date, LocalDateTime.now(clock))
         val originalById = completions.associateBy { it.id }
@@ -80,11 +85,18 @@ class CompleteTaskUseCase @Inject constructor(
                 changed = true
             }
         }
-        if (changed) {
-            // starting alarm 注册表是全局的：按历史日期刷新会连带取消今天的闹钟，
-            // 而历史任务本身不再补发通知（ScheduleManager 跳过已过 plannedStart），
-            // 所以统一按今天重排——与 TodayViewModel.undo 的同一口径。
-            scheduleRefresher.refresh(LocalDate.now(clock))
-        }
+        return changed
+    }
+
+    /**
+     * 把当天链式延期结果写回 DB（v0.4.1：overrun 真正传导到下游并重排闹钟）。
+     * 计算器幂等，重复调用安全。
+     */
+    private suspend fun persistCascade(date: LocalDate) {
+        if (!recomputeCascade(date)) return
+        // starting alarm 注册表是全局的：按历史日期刷新会连带取消今天的闹钟，
+        // 而历史任务本身不再补发通知（ScheduleManager 跳过已过 plannedStart），
+        // 所以统一按今天重排——与 TodayViewModel.undo 的同一口径。
+        scheduleRefresher.refresh(LocalDate.now(clock))
     }
 }

@@ -14,15 +14,16 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
 import java.time.Clock
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
  * Overdue 周期检查 Worker — Phase 3.2，v0.4.1 修正两处规格偏差
  *
- * - 次数上限（PRD US-10：最多 3 次）：按"已超时分钟数"推导第几次提醒
- *   （每 10 分钟一档），超过 30 分钟不再打扰——无需落库计数，天然封顶
+ * - 次数上限（PRD US-10：最多 3 次）：按已发次数计数，落库在
+ *   task_completions.overdue_notified_count（schema v6）——
+ *   【审查修复】此前按"已超时分钟数"推导档位，而 Worker 周期 15 分钟 > 档位步长，
+ *   导致首条就可能是 (2/3)、第 3 档永不出现
  * - 跨午夜：查 [昨天, 今天] 两天的 completion，昨天 23:00–今天 00:30 的尾巴
  *   拖到今天凌晨未完成也会报超时（v0.4.1 前只看当天，全部漏报）
  *
@@ -65,17 +66,22 @@ class OverdueCheckWorker @AssistedInject constructor(
 
         val notifier = NotificationManagerCompat.from(applicationContext)
         overdue.forEach { c ->
-            val overdueCount = overdueCountFor(c.plannedEnd, now)
-            if (overdueCount > MAX_OVERDUE_NOTIFICATIONS) return@forEach  // 已提醒满 3 次
+            // 【审查修复】按「已发次数」分档，不再按超时分钟数推导：
+            // Worker 周期 15 分钟 > 档位步长 10 分钟，旧算法首条就可能是 (2/3)，
+            // 第二轮必然 ≥30 分钟被跳过 —— 实际最多 2 条，第 3 档永不出现。
+            val alreadySent = c.overdueNotifiedCount
+            if (alreadySent >= MAX_OVERDUE_NOTIFICATIONS) return@forEach  // 已提醒满 3 次
             val task = taskRepository.getById(c.taskId) ?: return@forEach
             val notification = NotificationBuilder.buildOverdue(
                 context = applicationContext,
                 completion = c,
                 taskTitle = task.title,
-                overdueCount = overdueCount,
+                overdueCount = alreadySent + 1,
             )
             try {
                 notifier.notify(notificationIdFor(c.id), notification)
+                // 记一次已提醒，下次检查按已发次数继续
+                completionRepository.upsert(c.copy(overdueNotifiedCount = alreadySent + 1))
             } catch (_: SecurityException) {
                 // 通知权限被收回，跳过本轮
             }
@@ -87,14 +93,7 @@ class OverdueCheckWorker @AssistedInject constructor(
         fun notificationIdFor(completionId: String): Int =
             StartingAlarmScheduler.requestCodeFor(completionId) + 2
 
-        /** PRD US-10：每 10 分钟一档、最多 3 次 */
-        const val OVERDUE_INTERVAL_MINUTES = 10L
+        /** PRD US-10：最多 3 次（按已发次数计数，见 task_completions.overdue_notified_count） */
         const val MAX_OVERDUE_NOTIFICATIONS = 3
-
-        /** 已超时多久 → 第几次提醒（1..N）；超 30 分钟后返回 >3，调用方据此静默 */
-        fun overdueCountFor(plannedEnd: LocalDateTime, now: LocalDateTime): Int {
-            val minutesOverdue = Duration.between(plannedEnd, now).toMinutes()
-            return (minutesOverdue / OVERDUE_INTERVAL_MINUTES).toInt() + 1
-        }
     }
 }

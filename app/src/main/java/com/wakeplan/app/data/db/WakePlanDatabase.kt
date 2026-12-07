@@ -28,6 +28,7 @@ import com.wakeplan.app.data.db.entity.TaskEntity
  * - v4（v0.4.1）：tasks 加 created_epoch_day（ONCE 任务只创建日生效）
  * - v5（v0.6）：focus_sessions 表（番茄钟专注轮）+ task_completions 复合索引
  *   (plan_id, scheduled_date)
+ * - v6（v0.6.1）：task_completions 加 overdue_notified_count（超时提醒按已发次数分档）
  *
  * v0.4.1 起迁移全部显式声明并接入 DatabaseModule；升级缺路径会直接抛错
  * （不再 fallbackToDestructiveMigration 静默清库），新迁移必须配 androidTest。
@@ -40,7 +41,7 @@ import com.wakeplan.app.data.db.entity.TaskEntity
         TaskCompletionEntity::class,
         FocusSessionEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -130,6 +131,20 @@ abstract class WakePlanDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        /**
+         * v6（v0.6.1）：task_completions 加「已发超时提醒次数」列。
+         * 旧行默认 0 —— 尚未发过提醒，语义与新行一致。
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE task_completions ADD COLUMN overdue_notified_count INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+        )
     }
 }

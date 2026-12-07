@@ -251,8 +251,10 @@ class TodayViewModelUndoTest {
     }
 
     @Test
-    fun `撤销 Complete 仍走 resync 加 refresh 不变`() = runTest(testDispatcher) {
-        // 回归保护：Complete 分支原有行为不能被上面的改动破坏
+    fun `撤销 Complete 走重算链式延期并重排闹钟`() = runTest(testDispatcher) {
+        // 【审查修复】原先调 resyncPlanCompletions：把该计划当天所有 PENDING 行重置回
+        // 定义窗口，会抹掉其他任务超时带来的延期，还可能造出新的时间重叠。
+        // 现在改为按当前状态重算链式延期。
         val snapshot = pendingCompletion().copy(
             status = TaskStatus.IN_PROGRESS,
             actualStart = LocalDateTime.of(2026, 8, 8, 9, 5),
@@ -267,7 +269,9 @@ class TodayViewModelUndoTest {
         vm.undo()
         advanceUntilIdle()
 
-        coVerify { taskRepo.resyncPlanCompletions("plan-1", snapshot.scheduledDate) }
+        // 【审查修复】撤销完成不再整片重置窗口（那会抹掉其他任务的超时传导），
+        // 改为按当前状态重算链式延期 + 重排闹钟
+        coVerify(exactly = 0) { taskRepo.resyncPlanCompletions(any(), any()) }
         coVerify { scheduleRefresher.refresh(snapshot.scheduledDate) }
     }
 

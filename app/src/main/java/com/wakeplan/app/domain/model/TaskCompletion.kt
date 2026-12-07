@@ -21,4 +21,6 @@ data class TaskCompletion(
     val status: TaskStatus = TaskStatus.PENDING,
     val overrunMinutes: Int = 0,
     val affectedTasks: List<String> = emptyList(),
+    /** 已发出的超时提醒次数（schema v6）——用于「第 1/2/3 次」档位 */
+    val overdueNotifiedCount: Int = 0,
 )

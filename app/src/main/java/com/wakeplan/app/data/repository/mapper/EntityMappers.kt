@@ -90,6 +90,7 @@ fun TaskCompletionEntity.toDomain(): TaskCompletion = TaskCompletion(
     status = status,
     overrunMinutes = overrunMinutes,
     affectedTasks = affectedTasks,
+    overdueNotifiedCount = overdueNotifiedCount,
 )
 
 fun TaskCompletion.toEntity(): TaskCompletionEntity = TaskCompletionEntity(
@@ -104,6 +105,7 @@ fun TaskCompletion.toEntity(): TaskCompletionEntity = TaskCompletionEntity(
     status = status,
     overrunMinutes = overrunMinutes,
     affectedTasks = affectedTasks,
+    overdueNotifiedCount = overdueNotifiedCount,
 )
 
 fun com.wakeplan.app.data.db.entity.FocusSessionEntity.toDomain(): com.wakeplan.app.domain.model.FocusSession =

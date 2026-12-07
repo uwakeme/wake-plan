@@ -68,8 +68,14 @@ class BackupViewModelTest {
     private val taskRepo: com.wakeplan.app.domain.repository.TaskRepository = mockk(relaxed = true)
     private val completionRepo: com.wakeplan.app.domain.repository.TaskCompletionRepository = mockk(relaxed = true)
 
+    private val scheduleRefresher: com.wakeplan.app.notification.ScheduleRefresher = mockk(relaxed = true)
+    private val startingAlarmScheduler: com.wakeplan.app.notification.StartingAlarmScheduler = mockk(relaxed = true)
+
     private fun viewModel() = BackupViewModel(
-        backupManager, csvExporter, fileWriter, planRepo, taskRepo, completionRepo, context,
+        backupManager, csvExporter, fileWriter, planRepo, taskRepo, completionRepo,
+        scheduleRefresher, startingAlarmScheduler, java.time.Clock.systemDefaultZone(), context,
+        // 【审查修复】IO 调度器改成测试调度器：真实 Dispatchers.IO 会让断言抢跑
+        testDispatcher,
     )
 
     @Test

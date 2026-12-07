@@ -302,11 +302,11 @@ class TodayViewModel @Inject constructor(
             val today = LocalDate.now(clock)
             taskCompletionRepository.upsert(action.previous)
             if (action is UndoableAction.Complete) {
-                // 撤销完成：下游被推后的 PENDING 窗口重置回任务定义
-                taskRepository.resyncPlanCompletions(
-                    action.previous.planId,
-                    action.previous.scheduledDate,
-                )
+                // 撤销完成：按当前状态重算链式延期。
+                // 【审查修复】此前调用 resyncPlanCompletions，把该计划当天所有 PENDING 行
+                // 重置回任务定义窗口 —— 会连带抹掉其他任务超时带来的延期，
+                // 且被恢复的 IN_PROGRESS 行保留推过的窗口，撤销后可能造出新的时间重叠。
+                completeTaskUseCase.recomputeCascade(action.previous.scheduledDate)
             }
             // starting alarm 注册表是全局的，刷新历史日期会连带取消今天的闹钟；
             // 历史任务也不补发通知，仅当天撤销需要重排。

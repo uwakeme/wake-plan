@@ -33,9 +33,10 @@ data class StartingTrigger(
  * - triggerAt = plannedStart - leadMinutes
  * - plannedStart 已经过去的历史任务不补发，避免撤销历史操作时立即弹出 starting 通知
  * - triggerAt 已过但任务尚未开始时仍立即调度，保留提前量边界行为
- * - 如果 triggerAt > now + 24h — 跳过（明天再 schedule）
+ * - 如果 triggerAt > now + 48h — 跳过（后天再 schedule）
  *
- * v0.1 不支持跨日 schedule（明天 0:00 重新跑 ensureTodayCompletions + scheduleAll）
+ * 【审查修复 v0.6.1】支持跨日 schedule：ScheduleRefresher 会预建明天实例，
+ * 明天的触发点现在就挂上 AlarmManager（不再依赖「用户第二天打开 App」）
  */
 class ScheduleManager @Inject constructor() {
 
@@ -57,8 +58,9 @@ class ScheduleManager @Inject constructor() {
                 if (c.plannedStart.isBefore(now)) return@mapNotNull null
                 // 段当前日期 plannedStart - lead
                 val triggerAt = c.plannedStart.minusMinutes(leadMinutes.toLong())
-                // 跨午夜：c.plannedStart 可能 > now + 24h（明天很晚的任务），跳过
-                if (triggerAt.isAfter(now.plusHours(24))) return@mapNotNull null
+                // 调度窗口：今天 + 明天的实例都会预建预挂（ScheduleRefresher），
+                // 所以窗口放宽到 48h —— 超过的部分（后天）明天再排。
+                if (triggerAt.isAfter(now.plusHours(48))) return@mapNotNull null
                 StartingTrigger(c.id, triggerAt)
             }
             .sortedBy { it.triggerAt }

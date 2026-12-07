@@ -184,7 +184,9 @@ private fun ActiveFocusContent(
         if (it.isNegative) Duration.ZERO else it
     }
     val phaseTotalSeconds = state.phaseMinutes * 60L
-    val elapsedSeconds = (phaseTotalSeconds - remaining.seconds).coerceIn(0, phaseTotalSeconds)
+    // 【审查修复】remaining.seconds 是 Duration 的秒分量 (0..59)，不是剩余总秒数 ——
+    // 用它算进度会让进度环一进入就停在 ~97%，之后在 93%~100% 之间乱跳。
+    val elapsedSeconds = (phaseTotalSeconds - remaining.toSeconds()).coerceIn(0, phaseTotalSeconds)
     val progress = if (phaseTotalSeconds > 0) elapsedSeconds.toFloat() / phaseTotalSeconds else 0f
 
     Column(

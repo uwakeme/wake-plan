@@ -26,6 +26,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -40,6 +42,9 @@ import org.junit.jupiter.api.Test
  */
 @DisplayName("ScheduleRefresher")
 class ScheduleRefresherTest {
+
+    // 【审查修复】IO 调度器与测试用同一个调度器：真实 Dispatchers.IO 会让断言抢跑
+    private val testDispatcher = StandardTestDispatcher()
 
     private val zone = ZoneId.of("Asia/Shanghai")
     private val date: LocalDate = LocalDate.of(2026, 9, 11)  // 周五
@@ -79,6 +84,8 @@ class ScheduleRefresherTest {
         startingAlarmScheduler = startingAlarmScheduler,
         userPreferences = userPreferences,
         clock = clock,
+        // 【审查修复】IO 调度器改成测试调度器：真实 Dispatchers.IO 会让断言抢跑
+        ioDispatcher = testDispatcher,
     ).also {
         every { startingAlarmScheduler.scheduleAll(capture(schedulePlanSlot)) } just Runs
     }
@@ -126,7 +133,10 @@ class ScheduleRefresherTest {
         every { planRepository.observeAll() } returns MutableStateFlow(plans)
         every { taskRepository.observeAll() } returns MutableStateFlow(tasks)
         completionStore.value = completions
-        every { taskCompletionRepository.observeByDate(date) } returns completionStore
+        // 【审查修复】refresh 现在同时铺「今天 + 明天」→ observeByDate 要按日期过滤
+        every { taskCompletionRepository.observeByDate(any()) } answers {
+            flowOf(completionStore.value.filter { it.scheduledDate == firstArg<LocalDate>() })
+        }
         coEvery { taskCompletionRepository.upsert(any()) } coAnswers {
             completionStore.value = completionStore.value.filterNot { it.taskId == firstArg<TaskCompletion>().taskId && it.scheduledDate == firstArg<TaskCompletion>().scheduledDate } + firstArg<TaskCompletion>()
             Unit
@@ -141,7 +151,7 @@ class ScheduleRefresherTest {
     }
 
     @Test
-    fun `活跃 plan 的任务缺当天 completion — 补建 PENDING 实例`() = runTest {
+    fun `活跃 plan 的任务缺当天 completion — 补建 PENDING 实例`() = runTest(testDispatcher) {
         val p = plan("plan-1")
         val t = task("task-1", "plan-1")
         stubData(plans = listOf(p), tasks = listOf(t), completions = emptyList())
@@ -150,7 +160,8 @@ class ScheduleRefresherTest {
 
         coVerify(exactly = 1) {
             taskCompletionRepository.insertIfAbsent(match {
-                it.taskId == "task-1" && it.planId == "plan-1" &&
+                it.scheduledDate == date &&
+                    it.taskId == "task-1" && it.planId == "plan-1" &&
                     it.status == TaskStatus.PENDING &&
                     it.plannedStart == date.atTime(6, 0) &&
                     it.plannedEnd == date.atTime(6, 30)
@@ -159,7 +170,28 @@ class ScheduleRefresherTest {
     }
 
     @Test
-    fun `不活跃 plan 的任务不铺 completion`() = runTest {
+    fun `明天也预建实例并预挂闹钟 — 进程被杀过夜时第二天仍有提醒`() = runTest(testDispatcher) {
+        // 【审查修复】此前只铺当天的实例：进程在夜里被杀后，第二天到点没有任何提醒，
+        // 必须等用户打开 App 才会补上。
+        val p = plan("plan-1")
+        val t = task("task-1", "plan-1")
+        stubData(plans = listOf(p), tasks = listOf(t), completions = emptyList())
+
+        refresher().refresh(date)
+
+        val tomorrow = date.plusDays(1)
+        coVerify(exactly = 1) {
+            taskCompletionRepository.insertIfAbsent(match {
+                it.scheduledDate == tomorrow && it.taskId == "task-1"
+            })
+        }
+        // 明天的触发点现在就挂上 AlarmManager
+        val triggers = schedulePlanSlot.captured.startingTriggers
+        assertTrue(triggers.any { it.triggerAt == tomorrow.atTime(5, 55) })
+    }
+
+    @Test
+    fun `不活跃 plan 的任务不铺 completion`() = runTest(testDispatcher) {
         val p = plan("plan-2", isActive = false)
         val t = task("task-2", "plan-2")
         stubData(plans = listOf(p), tasks = listOf(t), completions = emptyList())
@@ -170,7 +202,7 @@ class ScheduleRefresherTest {
     }
 
     @Test
-    fun `归档 plan 不铺 completion 也不进调度（v0_4 归档）`() = runTest {
+    fun `归档 plan 不铺 completion 也不进调度（v0_4 归档）`() = runTest(testDispatcher) {
         val p = plan("plan-arch", isActive = true, archived = true)
         val t = task("task-arch", "plan-arch")
         stubData(plans = listOf(p), tasks = listOf(t), completions = emptyList())
@@ -184,19 +216,26 @@ class ScheduleRefresherTest {
     }
 
     @Test
-    fun `未来开始的 plan 不铺 completion`() = runTest {
+    fun `未来开始的 plan 今天不铺 明天铺并调度`() = runTest(testDispatcher) {
         val p = plan("plan-future", startDate = date.plusDays(1))
         val t = task("task-future", "plan-future")
         stubData(plans = listOf(p), tasks = listOf(t), completions = emptyList())
 
         refresher().refresh(date)
 
-        coVerify(exactly = 0) { taskCompletionRepository.insertIfAbsent(any()) }
-        assertTrue(schedulePlanSlot.captured.startingTriggers.isEmpty())
+        // 今天还没开始 → 不铺今天的实例
+        coVerify(exactly = 0) {
+            taskCompletionRepository.insertIfAbsent(match { it.scheduledDate == date })
+        }
+        // 明天开始 → 明天预建实例并预挂闹钟
+        coVerify(exactly = 1) {
+            taskCompletionRepository.insertIfAbsent(match { it.scheduledDate == date.plusDays(1) })
+        }
+        assertTrue(schedulePlanSlot.captured.startingTriggers.isNotEmpty())
     }
 
     @Test
-    fun `已存在的归档 plan completion 不进入调度`() = runTest {
+    fun `已存在的归档 plan completion 不进入调度`() = runTest(testDispatcher) {
         val p = plan("plan-arch", archived = true)
         val t = task("task-arch", "plan-arch")
         val existing = completion("comp-arch", "task-arch", "plan-arch")
@@ -209,7 +248,7 @@ class ScheduleRefresherTest {
     }
 
     @Test
-    fun `已有当天 completion 的任务不重复铺`() = runTest {
+    fun `已有当天 completion 的任务今天不重复铺`() = runTest(testDispatcher) {
         val p = plan("plan-1")
         val t = task("task-1", "plan-1")
         val existing = completion("comp-1", "task-1", "plan-1")
@@ -217,11 +256,13 @@ class ScheduleRefresherTest {
 
         refresher().refresh(date)
 
-        coVerify(exactly = 0) { taskCompletionRepository.insertIfAbsent(any()) }
+        coVerify(exactly = 0) {
+            taskCompletionRepository.insertIfAbsent(match { it.scheduledDate == date })
+        }
     }
 
     @Test
-    fun `v0_4_1 refresh 不重写已有窗口 — 漂移同步移到 TaskRepository_update`() = runTest {
+    fun `v0_4_1 refresh 不重写已有窗口 — 漂移同步移到 TaskRepository_update`() = runTest(testDispatcher) {
         val p = plan("plan-1")
         // 任务定义 6:00-7:00（时长 60），旧 completion 6:00-6:30（时长 30）。
         // refresh 不再同步窗口——否则会把链式延期落库的位移抹掉；
@@ -233,11 +274,13 @@ class ScheduleRefresherTest {
         refresher().refresh(date)
 
         coVerify(exactly = 0) { taskCompletionRepository.upsert(any()) }
-        coVerify(exactly = 0) { taskCompletionRepository.insertIfAbsent(any()) }
+        coVerify(exactly = 0) {
+            taskCompletionRepository.insertIfAbsent(match { it.scheduledDate == date })
+        }
     }
 
     @Test
-    fun `scheduleAll 收到按触发时间排序的 starting triggers（plannedStart - lead）`() = runTest {
+    fun `scheduleAll 收到按触发时间排序的 starting triggers（plannedStart - lead）`() = runTest(testDispatcher) {
         val p = plan("plan-1")
         val early = task("task-early", "plan-1", startMinutes = 300, endMinutes = 330)  // 5:00
         val late = task("task-late", "plan-1", startMinutes = 360, endMinutes = 390)    // 6:00
@@ -246,13 +289,14 @@ class ScheduleRefresherTest {
         refresher().refresh(date)
 
         val triggers = schedulePlanSlot.captured.startingTriggers
-        assertEquals(2, triggers.size)
+        // 今天两条 + 明天两条（明天实例预建后一起调度）
+        assertEquals(4, triggers.size)
         assertEquals(date.atTime(4, 55), triggers[0].triggerAt)  // 5:00 - 5min
         assertEquals(date.atTime(5, 55), triggers[1].triggerAt)  // 6:00 - 5min
     }
 
     @Test
-    fun `startingEnabled = false — scheduleAll 收到空 triggers`() = runTest {
+    fun `startingEnabled = false — scheduleAll 收到空 triggers`() = runTest(testDispatcher) {
         val p = plan("plan-1")
         val t = task("task-1", "plan-1")
         stubData(plans = listOf(p), tasks = listOf(t), completions = emptyList())

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -94,6 +95,21 @@ class PlanDetailViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    /**
+     * 今天该计划各任务的实例状态（taskId → status）。
+     * 【审查修复】计划详情列表原先用 `val isCompleted = false` 死常量，
+     * 完成态的半透明与删除线永远不会出现。
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val todayTaskStatuses: StateFlow<Map<String, TaskStatus>> = minuteTicker.now
+        .map { it.toLocalDate() }
+        .distinctUntilChanged()
+        .flatMapLatest { today ->
+            completionRepository.observeByPlanAndDate(planId, today)
+                .map { list -> list.associate { it.taskId to it.status } }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     private val _stats = MutableStateFlow(PlanDetailStats())
     val stats: StateFlow<PlanDetailStats> = _stats.asStateFlow()
 
@@ -111,11 +127,14 @@ class PlanDetailViewModel @Inject constructor(
                 var totalCompleted = todayCompleted
 
                 if (currentPlan != null) {
-                    val weekCompletions = completionRepository.getByDateRange(weekStart, today.plusDays(1))
-                    weekCompleted = weekCompletions.count { it.planId == planId && it.status == TaskStatus.COMPLETED }
-
-                    val totalCompletions = completionRepository.getByDateRange(currentPlan.startDate, today.plusDays(1))
-                    totalCompleted = totalCompletions.count { it.planId == planId && it.status == TaskStatus.COMPLETED }
+                    // 【审查修复】改用聚合查询：原先每次发射都把「计划创建日 → 今天」的
+                    // 全部行读进内存再 count，随时间无界增长。
+                    weekCompleted = completionRepository.countCompletedByPlanAndDateRange(
+                        planId, weekStart, today,
+                    )
+                    totalCompleted = completionRepository.countCompletedByPlanAndDateRange(
+                        planId, currentPlan.startDate, today,
+                    )
                 }
 
                 _stats.value = PlanDetailStats(
@@ -142,14 +161,38 @@ class PlanDetailViewModel @Inject constructor(
     fun setArchived(archived: Boolean, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             val current = plan.value ?: planRepository.getById(planId) ?: return@launch
+            if (archived) releaseRunningTasks()
             planRepository.update(current.copy(archived = archived))
             scheduleRefresher.refresh(java.time.LocalDate.now(clock))
             if (archived) onDone()
         }
     }
 
+    /**
+     * 归档前把该计划当天「进行中」的实例退回「待开始」。
+     *
+     * 【审查修复】归档后计划不再进 Today 聚合，进行中的实例会「看不见但仍占着
+     * 「同时只允许一个进行中」的名额」—— 之后任何任务点开始都被守门拒绝，
+     * 而计划详情页与任务编辑页都没有完成 / 跳过入口，用户无路可走。
+     */
+    private suspend fun releaseRunningTasks() {
+        val today = java.time.LocalDate.now(clock)
+        completionRepository.observeByPlanAndDate(planId, today).first()
+            .filter { it.status == TaskStatus.IN_PROGRESS }
+            .forEach { c ->
+                completionRepository.upsert(
+                    c.copy(status = TaskStatus.PENDING, actualStart = null)
+                )
+            }
+    }
+
     fun deleteTask(taskId: String) {
-        viewModelScope.launch { taskRepository.delete(taskId) }
+        viewModelScope.launch {
+            taskRepository.delete(taskId)
+            // 【审查修复】与删除计划 / 归档对称：删任务后重排闹钟，
+            // 否则已挂的 starting 闹钟会一直留到下一次任意 refresh。
+            scheduleRefresher.refresh(java.time.LocalDate.now(clock))
+        }
     }
 
     companion object {
