@@ -20,6 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.wakeplan.app.data.security.StartupState
+import com.wakeplan.app.data.security.StartupStateHolder
+import com.wakeplan.app.ui.recovery.RecoveryScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wakeplan.app.notification.NotificationBuilder
 import com.wakeplan.app.ui.common.HighlightBus
@@ -29,6 +32,7 @@ import com.wakeplan.app.ui.onboarding.OnboardingScreen
 import com.wakeplan.app.ui.splash.BrandedSplash
 import com.wakeplan.app.ui.theme.WakePlanTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 /**
@@ -53,6 +57,9 @@ import kotlinx.coroutines.launch
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    /** 启动状态 —— 密钥解包失败时走恢复页而不是崩溃 */
+    @Inject lateinit var startupStateHolder: StartupStateHolder
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // 必须在 super.onCreate() 之前调用 — 接管系统 SplashScreen 做主题切换
         installSplashScreen()
@@ -73,7 +80,13 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    AppRootWithSplash()
+                    val startupState by startupStateHolder.state.collectAsStateWithLifecycle()
+                    val app = application as? App
+                    AppRootWithSplash(
+                        startupState = startupState,
+                        onRetry = { app?.retryStartup() },
+                        onWipe = { app?.wipeAndRestart() },
+                    )
                 }
             }
         }
@@ -114,11 +127,22 @@ class MainActivity : ComponentActivity() {
  * 之前 1.4s 品牌动画会重放一遍。
  */
 @Composable
-private fun AppRootWithSplash() {
+private fun AppRootWithSplash(
+    startupState: StartupState,
+    onRetry: () -> Unit,
+    onWipe: () -> Unit,
+) {
     var showBrandedSplash by remember { mutableStateOf(!splashShownThisProcess) }
 
     Box(Modifier.fillMaxSize()) {
-        AppRoot()
+        when (startupState) {
+            is StartupState.Failed -> RecoveryScreen(
+                reason = startupState.reason,
+                onRetry = onRetry,
+                onWipe = onWipe,
+            )
+            else -> AppRoot()
+        }
         if (showBrandedSplash) {
             BrandedSplash(onFinished = {
                 splashShownThisProcess = true
