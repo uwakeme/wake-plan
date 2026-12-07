@@ -192,4 +192,28 @@ class BackupMapperTest {
             ignoreUnknownKeys = true
         }
     }
+
+    @Test
+    fun `createdEpochDay 往返不丢 — ONCE 任务备份再导入不会变成每天重复`() {
+        // 【审查修复】BackupTask 此前没有这个字段，导入后落库为 0，
+        // 而 TaskWindowCalculator 把 0 当「旧行兜底 = 每天」→ ONCE 任务变成每日重复。
+        val entity = TaskEntity(
+            id = "task-1",
+            planId = "plan-1",
+            title = "一次性任务",
+            startMinutes = 540,
+            endMinutes = 600,
+            repeatRule = RepeatRule.ONCE,
+            customDays = emptySet(),
+            isLocked = false,
+            createdEpochDay = 20260L,
+            orderInPlan = 0,
+            note = null,
+        )
+
+        val dto = entity.toDto()
+        assertEquals(20260L, dto.createdEpochDay)
+        assertEquals(20260L, dto.toEntity().createdEpochDay)
+    }
+
 }

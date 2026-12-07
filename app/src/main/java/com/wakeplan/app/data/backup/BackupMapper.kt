@@ -1,6 +1,7 @@
 package com.wakeplan.app.data.backup
 
 import com.wakeplan.app.data.db.entity.FocusSessionEntity
+import com.wakeplan.app.domain.model.ColorHex
 import com.wakeplan.app.data.db.entity.PlanEntity
 import com.wakeplan.app.data.db.entity.PlanTemplateEntity
 import com.wakeplan.app.data.db.entity.TaskCompletionEntity
@@ -16,7 +17,7 @@ import com.wakeplan.app.data.db.entity.TaskEntity
 fun PlanEntity.toDto() = BackupPlan(
     id = id,
     title = title,
-    colorHex = colorHex,
+    colorHex = ColorHex.normalize(colorHex),
     startDate = startDate,
     isActive = isActive,
     archived = archived,
@@ -27,7 +28,7 @@ fun PlanEntity.toDto() = BackupPlan(
 fun BackupPlan.toEntity() = PlanEntity(
     id = id,
     title = title,
-    colorHex = colorHex,
+    colorHex = ColorHex.normalize(colorHex),
     startDate = startDate,
     isActive = isActive,
     archived = archived,
@@ -45,6 +46,7 @@ fun TaskEntity.toDto() = BackupTask(
     customDays = customDays,
     isLocked = isLocked,
     orderInPlan = orderInPlan,
+    createdEpochDay = createdEpochDay,
     note = note,
 )
 
@@ -58,6 +60,7 @@ fun BackupTask.toEntity() = TaskEntity(
     customDays = customDays,
     isLocked = isLocked,
     orderInPlan = orderInPlan,
+    createdEpochDay = createdEpochDay,
     note = note,
 )
 

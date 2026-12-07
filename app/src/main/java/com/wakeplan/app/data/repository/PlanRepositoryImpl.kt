@@ -3,6 +3,7 @@ package com.wakeplan.app.data.repository
 import com.wakeplan.app.data.db.dao.PlanDao
 import com.wakeplan.app.data.repository.mapper.toDomain
 import com.wakeplan.app.data.repository.mapper.toEntity
+import com.wakeplan.app.domain.model.ColorHex
 import com.wakeplan.app.domain.model.Plan
 import com.wakeplan.app.domain.repository.PlanRepository
 import com.wakeplan.app.domain.repository.newId
@@ -43,7 +44,7 @@ class PlanRepositoryImpl @Inject constructor(
         val plan = Plan(
             id = newId(),
             title = title,
-            colorHex = colorHex,
+            colorHex = ColorHex.normalize(colorHex),
             startDate = startDate,
             isActive = true,
             createdAt = now,
@@ -54,7 +55,11 @@ class PlanRepositoryImpl @Inject constructor(
     }
 
     override suspend fun update(plan: Plan) {
-        planDao.update(plan.toEntity().copy(updatedAt = clock.instant()))
+        // 写入前规范化颜色：脏数据（备份导入 / 历史行）不会再进库
+        planDao.update(
+            plan.copy(colorHex = ColorHex.normalize(plan.colorHex)).toEntity()
+                .copy(updatedAt = clock.instant()),
+        )
     }
 
     override suspend fun delete(id: String) {

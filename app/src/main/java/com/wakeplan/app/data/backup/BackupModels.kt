@@ -105,6 +105,12 @@ data class BackupTask(
     val customDays: Set<DayOfWeek> = emptySet(),
     val isLocked: Boolean = false,
     val orderInPlan: Int,
+    /**
+     * 建任务那天的 epochDay —— 审查修复：此前备份 DTO 丢了这个字段，
+     * 导入后落库为 0，而 TaskWindowCalculator 把 0 当「旧行兜底 = 每天」，
+     * 于是 ONCE 任务备份往返一次就变成每天重复。默认 0 兼容老备份文件。
+     */
+    val createdEpochDay: Long = 0L,
     val note: String? = null,
 )
 
