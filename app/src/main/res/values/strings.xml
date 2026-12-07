@@ -79,7 +79,7 @@
     <string name="today_no_tasks_other">该日无任务</string>
     <string name="today_empty_title_today">今天还没有计划</string>
     <string name="today_empty_title_other">%1$s 没有计划</string>
-    <string name="today_empty_subtitle">去「计划」tab 创建一个</string>
+    <string name="today_empty_subtitle">去「计划」页创建一个</string>
     <string name="today_segment_default_title">段</string>
     <string name="today_segment_next_day"> — 次日 %1$s</string>
     <string name="today_btn_start">开始</string>
@@ -199,7 +199,7 @@
     <!-- Template 库 / 详情 -->
     <!-- ============================================================ -->
     <string name="template_list_title">模板库</string>
-    <string name="template_list_hint">点开看段 + 任务，5.4.2 会上线「应用模板」</string>
+    <string name="template_list_hint">点开查看模板包含的任务；应用模板功能仍在开发中</string>
     <string name="template_list_built_in">内置模板</string>
     <string name="template_list_user">用户模板</string>
 
@@ -439,8 +439,8 @@
     <string name="tpl_detail_dow_sun">日</string>
     <string name="tpl_list_title">模板库</string>
     <string name="tpl_list_section_built_in">内置</string>
-    <string name="tpl_list_dev_hint">v0.1 占位 + v0.3 「应用模板」</string>
-    <string name="tpl_list_dev_hint_runtime">点开看段 + 任务，5.4.2 会上线「应用模板」</string>
+    <string name="tpl_list_dev_hint">模板应用功能仍在开发中</string>
+    <string name="tpl_list_dev_hint_runtime">点开查看模板包含的任务；应用模板功能仍在开发中</string>
     <string name="tpl_list_label_built_in">内置模板</string>
     <string name="tpl_list_label_user">用户模板</string>
     <string name="plan_create_save">保存</string>
@@ -457,6 +457,21 @@
     <string name="plan_create_color_selected">已选</string>
     <string name="plan_create_custom_color_entry">打开颜色盘</string>
     <string name="plan_create_color_picker_title">自定义颜色</string>
+
+    <!-- ============================================================ -->
+    <!-- 启动恢复页（密钥解包失败） -->
+    <!-- ============================================================ -->
+    <string name="plan_archive_dialog_title">归档这个计划？</string>
+    <string name="plan_archive_dialog_text">归档后该计划不再出现在今日与统计中。若有任务正在进行中，会先退回「待开始」，之后仍可重新开始。</string>
+
+    <string name="recovery_title">无法读取本地数据</string>
+    <string name="recovery_reason">数据库密钥无法解密：设备安全密钥已失效（换机恢复、系统重置或清除凭据后会发生），本机加密数据无法打开。</string>
+    <string name="recovery_retry">重试</string>
+    <string name="recovery_wipe">清除本地数据并重新开始</string>
+    <string name="recovery_wipe_title">确认清除本地数据？</string>
+    <string name="recovery_wipe_body">本机的计划、任务与完成记录将被永久删除，且无法恢复。若此前导出过备份，请先取消，在其他设备上恢复。</string>
+    <string name="recovery_wipe_confirm">清除并重新开始</string>
+    <string name="recovery_cancel">取消</string>
     <string name="plan_create_color_picker_preview">当前</string>
     <string name="plan_seg_title_edit">编辑段</string>
     <string name="plan_seg_title_new">新建段</string>
@@ -620,6 +635,7 @@
     <string name="channel_focus_desc">专注时的常驻倒计时通知（静默）</string>
     <string name="focus_notif_title">专注计时</string>
     <string name="focus_notif_running">%1$s · 剩余 %2$s</string>
+    <string name="focus_notif_running_phase">%1$s · 计时中</string>
     <string name="focus_notif_waiting">%1$s 已结束，点击开始下一阶段</string>
     <string name="focus_phase_focus">专注</string>
     <string name="focus_phase_short_break">短休息</string>

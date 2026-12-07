@@ -191,7 +191,7 @@ and manage fitness / study / side hustle separately</string>
     <!-- Template list / detail -->
     <!-- ============================================================ -->
     <string name="template_list_title">Templates</string>
-    <string name="template_list_hint">Tap a card to preview segments + tasks; 5.4.2 adds "Apply template"</string>
+    <string name="template_list_hint">Tap a card to preview the tasks it contains; applying templates is still in development</string>
     <string name="template_list_built_in">Built-in</string>
     <string name="template_list_user">User</string>
     <string name="template_detail_title_fallback">Template details</string>
@@ -201,6 +201,21 @@ and manage fitness / study / side hustle separately</string>
     <string name="template_detail_apply">Apply this template</string>
     <string name="template_detail_applying">Creating…</string>
     <string name="template_detail_segment_no_tasks">No tasks in this segment yet</string>
+
+    <!-- ============================================================ -->
+    <!-- Startup recovery (key unwrap failure) -->
+    <!-- ============================================================ -->
+    <string name="plan_archive_dialog_title">Archive this plan?</string>
+    <string name="plan_archive_dialog_text">After archiving, the plan no longer appears in Today or the statistics. Any task that is currently running is returned to "pending" first and can be started again later.</string>
+
+    <string name="recovery_title">Local data cannot be opened</string>
+    <string name="recovery_reason">The database key cannot be decrypted: the device security key is no longer valid (this happens after a device restore, a system reset, or when credentials are cleared), so the encrypted data on this device cannot be opened.</string>
+    <string name="recovery_retry">Try again</string>
+    <string name="recovery_wipe">Erase local data and start over</string>
+    <string name="recovery_wipe_title">Erase local data?</string>
+    <string name="recovery_wipe_body">All plans, tasks and completion records on this device will be permanently deleted and cannot be recovered. If you exported a backup earlier, cancel this and restore it on another device instead.</string>
+    <string name="recovery_wipe_confirm">Erase and start over</string>
+    <string name="recovery_cancel">Cancel</string>
 
     <!-- ============================================================ -->
     <!-- Settings screen -->
@@ -616,6 +631,7 @@ Forgotten passwords cannot be recovered — keep it safe.</string>
     <string name="channel_focus_desc">Silent persistent countdown while focusing</string>
     <string name="focus_notif_title">Focus timer</string>
     <string name="focus_notif_running">%1$s · %2$s left</string>
+    <string name="focus_notif_running_phase">%1$s · counting down</string>
     <string name="focus_notif_waiting">%1$s done — tap for the next phase</string>
     <string name="focus_phase_focus">Focus</string>
     <string name="focus_phase_short_break">Short break</string>
