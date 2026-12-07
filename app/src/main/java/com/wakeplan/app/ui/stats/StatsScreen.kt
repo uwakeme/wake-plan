@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -418,6 +419,11 @@ private fun EmptyStatsState() {
 
 @Composable
 private fun PerDayLineChart(result: StatsUseCase.StatsResult) {
+    // 【审查修复】X 轴日期格式跟随 App 语言 —— 原先写死 "M/d"，
+    // 切英文后统计页仍是美式格式（其它页已随语言）。
+    val xDatePattern = stringResource(R.string.date_pattern_md)
+    val xFmt = remember(xDatePattern) { xLabelFormatter(xDatePattern) }
+
     val perDay = result.perDay
     if (perDay.isEmpty() || perDay.all { it.completedCount == 0 }) {
         Text(
@@ -528,7 +534,7 @@ private fun PerDayLineChart(result: StatsUseCase.StatsResult) {
                     val xLabelIndices = listOf(0, perDay.size / 2, perDay.size - 1).distinct()
                     xLabelIndices.forEach { idx ->
                         val date = perDay[idx].date
-                        val dateStr = date.format(X_LABEL_FMT)
+                        val dateStr = date.format(xFmt)
                         val text = textMeasurer.measure(dateStr, style = xLabelStyle)
                         drawText(
                             textLayoutResult = text,
@@ -544,7 +550,9 @@ private fun PerDayLineChart(result: StatsUseCase.StatsResult) {
     }
 }
 
-private val X_LABEL_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("M/d")
+// 【审查修复】原先写死 "M/d"，切英文后统计页仍是美式格式（其它页已随语言）
+private fun xLabelFormatter(pattern: String): DateTimeFormatter =
+    DateTimeFormatter.ofPattern(pattern)
 
 @Composable
 private fun PerPlanBarChart(result: StatsUseCase.StatsResult) {

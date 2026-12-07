@@ -64,14 +64,23 @@ class FocusTimerService : Service() {
                 if (observeJob == null) {
                     observeJob = scope.launch {
                         controller.restore()
+                        var lastSignature: String? = null
                         while (isActive) {
                             val state = controller.state.value
                             if (state == null) {
                                 stopSelf()
                                 break
                             }
-                            val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
-                            nm.notify(NOTIFICATION_ID, buildNotification(state))
+                            // 【审查修复】倒计时交给系统渲染（setUsesChronometer），
+                            // 通知只在内容变化（阶段切换 / 等待态变化）时重发 ——
+                            // 原先每秒重发一次通知并重建 4 个 PendingIntent，
+                            // 一场 25 分钟专注就是 1500 次通知重发 + 3000 次 PendingIntent 写。
+                            val signature = notificationSignature(state)
+                            if (signature != lastSignature) {
+                                lastSignature = signature
+                                val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+                                nm.notify(NOTIFICATION_ID, buildNotification(state))
+                            }
                             delay(1_000)
                         }
                     }
@@ -99,6 +108,10 @@ class FocusTimerService : Service() {
         }
     }
 
+    /** 通知内容指纹 —— 只有它变了才需要重发通知 */
+    private fun notificationSignature(state: com.wakeplan.app.focus.FocusState): String =
+        "${state.phase}|${state.running}|${state.phaseEndsAt.toEpochMilli()}"
+
     private fun buildNotification(state: com.wakeplan.app.focus.FocusState?): Notification {
         val ctx = this
         if (state == null) {
@@ -108,19 +121,19 @@ class FocusTimerService : Service() {
                 .build()
         }
         val phaseLabel = phaseLabel(ctx, state.phase)
-        val remaining = com.wakeplan.app.notification.NotificationBuilder.formatRemaining(
-            java.time.Duration.between(java.time.Instant.now(), state.phaseEndsAt),
-        )
         val builder = NotificationCompat.Builder(ctx, Channel.FOCUS_TIMER.id)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(state.taskTitle)
             .setContentText(
                 if (state.running) {
-                    ctx.getString(R.string.focus_notif_running, phaseLabel, remaining)
+                    ctx.getString(R.string.focus_notif_running_phase, phaseLabel)
                 } else {
                     ctx.getString(R.string.focus_notif_waiting, phaseLabel)
                 },
             )
+            // 倒计时由系统渲染：只发一次通知，剩余时间自动递减
+            .setUsesChronometer(true)
+            .setWhen(state.phaseEndsAt.toEpochMilli())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

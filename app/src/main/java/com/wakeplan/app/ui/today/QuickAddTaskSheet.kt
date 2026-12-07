@@ -83,6 +83,7 @@ internal fun QuickAddTaskSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+
                 .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -170,10 +171,14 @@ internal fun QuickAddTaskSheet(
                 }
 
                 val pid = planId
-                val conflict = if (pid != null && endMinutes > startMinutes) {
-                    conflictPreview(pid, startMinutes, endMinutes)
-                } else {
-                    null
+                // 【审查修复】冲突预演按「时间」缓存：标题每敲一个字符都会重组整个 sheet，
+                // 原先每次重组都重跑一遍 ConflictDetector（O(n²) 重叠对）。
+                val conflict = remember(pid, startMinutes, endMinutes) {
+                    if (pid != null && endMinutes > startMinutes) {
+                        conflictPreview(pid, startMinutes, endMinutes)
+                    } else {
+                        null
+                    }
                 }
                 if (conflict != null) {
                     Text(

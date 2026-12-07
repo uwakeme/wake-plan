@@ -43,6 +43,10 @@ class StatsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(StatsUiState())
     val uiState: StateFlow<StatsUiState> = _uiState.asStateFlow()
 
+    /** 【审查修复】重算任务句柄 —— 快速切换区间时取消上一次，
+     * 否则旧结果后到会覆盖成上一个区间的数据 */
+    private var recomputeJob: kotlinx.coroutines.Job? = null
+
     init {
         recompute(_uiState.value.range)
     }
@@ -54,7 +58,8 @@ class StatsViewModel @Inject constructor(
     }
 
     private fun recompute(range: StatsUseCase.Range) {
-        viewModelScope.launch {
+        recomputeJob?.cancel()
+        recomputeJob = viewModelScope.launch {
             val today = LocalDate.now(clock)  // 每次重算取当前日期，不固化在构造时
             val window = range.window(today)
             val start = window.start

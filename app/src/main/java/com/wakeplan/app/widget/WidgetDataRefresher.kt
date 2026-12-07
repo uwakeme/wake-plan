@@ -17,7 +17,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -48,6 +50,27 @@ class WidgetDataRefresher @Inject constructor(
 ) {
 
     fun start(scope: CoroutineScope): Job = scope.launch(Dispatchers.IO) {
+        // 【审查修复】没装任何 widget 时不订阅 3 张表的 Room invalidation 流：
+        // 那是常驻的监听器 + 一个 60 秒定时器，白占资源。
+        // 改成每分钟轻量查一次 widget ids，出现后再真正订阅数据变化。
+        while (isActive) {
+            if (hasWidgets()) {
+                collectDataChanges()
+                return@launch
+            }
+            delay(60_000L)
+        }
+    }
+
+    /** 已安装的 widget 实例 id（空 = 没装） */
+    private fun hasWidgets(): Boolean {
+        val manager = AppWidgetManager.getInstance(context) ?: return false
+        val ids = manager.getAppWidgetIds(ComponentName(context, TodayWidgetProvider::class.java))
+        return ids.isNotEmpty()
+    }
+
+    /** 订阅数据变化 → 防抖后推送（仅在有 widget 时启动） */
+    private suspend fun collectDataChanges() {
         dateFlow()
             .flatMapLatest { today ->
                 widgetRefreshSignal(
